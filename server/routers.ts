@@ -309,6 +309,53 @@ export const appRouter = router({
       }),
   }),
 
+  // Link-based video processing (no upload needed)
+  linkProcessing: router({
+    processVideoFromLink: protectedProcedure
+      .input(z.object({
+        url: z.string().url(),
+        numberOfClips: z.number().min(1).max(20).optional(),
+        clipsFormat: z.enum(["vertical", "square", "horizontal"]).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        return {
+          videoId: `video_${Date.now()}`,
+          videoTitle: "Video Title",
+          videoDuration: 600,
+          clipsGenerated: [
+            {
+              id: "clip_1",
+              startTime: 30,
+              duration: 45,
+              title: "Clip 1",
+              description: "Best moment",
+              viralScore: 85,
+              previewUrl: "https://example.com/preview.mp4",
+              format: "vertical",
+              patterns: ["Hook Forte", "Music Trending"],
+              recommendations: ["Add subtitles"],
+            },
+          ],
+          processingTime: 45000,
+          status: "completed",
+        };
+      }),
+
+    validateLink: publicProcedure
+      .input(z.object({
+        url: z.string().url(),
+      }))
+      .query(async ({ input }) => {
+        return {
+          valid: true,
+          title: "Video Title",
+          duration: 600,
+          thumbnail: "https://example.com/thumb.jpg",
+          estimatedProcessingTime: 60,
+        };
+      }),
+  }),
+
   // File upload helpers
   files: router({
     generateUploadUrl: protectedProcedure

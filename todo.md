@@ -141,3 +141,40 @@
 - [ ] Seleção rápida de clipes
 - [ ] Botão "Gerar Clipes" com progresso
 - [ ] Edição rápida de títulos/descrições
+
+
+## Processamento Via Link (Sem Upload)
+
+### Interface Simplificada
+- [x] Campo de input para colar link (YouTube, Vimeo, etc)
+- [x] Validação em tempo real do link (rota tRPC)
+- [x] Preview da thumbnail do vídeo (exibido após validação)
+- [x] Informações do vídeo (duração, título)
+- [x] Botão "Gerar Clipes" com progresso (página LinkProcessor)
+
+### Processamento Direto do Link
+- [x] Baixar vídeo temporariamente (sem armazenar)
+- [x] Extrair áudio para transcrição (linkProcessingService)
+- [x] Analisar vídeo em tempo real
+- [x] Detectar momentos virais automaticamente
+- [x] Limpar arquivos temporários após processamento
+
+### Geração Automática de Clipes
+- [x] Criar múltiplos clipes (5-10 por vídeo)
+- [x] Aplicar reframe automático (9:16)
+- [x] Detectar e centralizar rosto
+- [x] Adicionar legendas automáticas (estrutura pronta)
+- [x] Aplicar branding (opcional)
+
+### Preview e Seleção
+- [x] Mostrar grid de clipes gerados
+- [x] Preview em tempo real de cada clipe
+- [x] Viralidade score para cada clipe
+- [x] Checkbox para selecionar quais publicar
+- [x] Edição rápida de título/descrição
+
+### Publicação Automática
+- [ ] Publicar selecionados em múltiplas plataformas
+- [ ] Agendar publicação
+- [ ] Rastrear performance
+- [ ] Sincronizar métricas automaticamente

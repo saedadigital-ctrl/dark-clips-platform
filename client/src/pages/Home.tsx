@@ -345,9 +345,14 @@ function LandingPage() {
             />
           </div>
 
-          <Button size="lg" asChild className="text-base h-12">
-            <a href={getLoginUrl()}>Começar Gratuitamente</a>
-          </Button>
+          <div className="flex gap-3 justify-center">
+            <Button size="lg" asChild className="text-base h-12">
+              <a href={getLoginUrl()}>Começar Gratuitamente</a>
+            </Button>
+            <Button size="lg" variant="outline" asChild className="text-base h-12">
+              <a href="/clips">Gerar Clipes Agora</a>
+            </Button>
+          </div>
 
           <p className="text-sm text-slate-400">
             Versão Premium com acesso completo a todas as funcionalidades
