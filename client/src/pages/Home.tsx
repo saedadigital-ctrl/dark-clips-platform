@@ -8,6 +8,7 @@ import { Upload, BarChart3, Settings, LogOut, Loader2, Link } from "lucide-react
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Input } from "@/components/ui/input";
+import SocialAuthModal, { PlatformCredentials } from "@/components/SocialAuthModal";
 
 export default function Home() {
   const { user, loading, isAuthenticated, logout } = useAuth();
@@ -299,7 +300,23 @@ function VideoManagement() {
 }
 
 function SettingsPanel() {
+  const [connectedPlatforms, setConnectedPlatforms] = useState<Record<string, boolean>>({
+    YouTube: false,
+    TikTok: false,
+    Instagram: false,
+    Rumble: false,
+  });
+  const [selectedPlatform, setSelectedPlatform] = useState<"YouTube" | "TikTok" | "Instagram" | "Rumble" | null>(null);
+
+  const handleConnect = async (credentials: PlatformCredentials) => {
+    setConnectedPlatforms((prev) => ({
+      ...prev,
+      [credentials.platform]: true,
+    }));
+  };
+
   return (
+    <>
     <div className="space-y-4">
       <Card>
         <CardHeader>
@@ -310,15 +327,26 @@ function SettingsPanel() {
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {["YouTube", "TikTok", "Instagram", "Rumble"].map((platform) => (
-              <div key={platform} className="flex items-center justify-between p-3 border rounded-lg">
-                <div>
-                  <p className="font-medium">{platform}</p>
-                  <p className="text-sm text-muted-foreground">Não conectado</p>
+            {(["YouTube", "TikTok", "Instagram", "Rumble"] as const).map((platform) => {
+              const isConnected = connectedPlatforms[platform];
+              return (
+                <div key={platform} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium">{platform}</p>
+                    <p className={`text-sm ${isConnected ? "text-green-600" : "text-muted-foreground"}`}>
+                      {isConnected ? "Conectado" : "Não conectado"}
+                    </p>
+                  </div>
+                  <Button
+                    variant={isConnected ? "outline" : "default"}
+                    size="sm"
+                    onClick={() => setSelectedPlatform(platform)}
+                  >
+                    {isConnected ? "Reconectar" : "Conectar"}
+                  </Button>
                 </div>
-                <Button variant="outline" size="sm">Conectar</Button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -353,6 +381,16 @@ function SettingsPanel() {
         </CardContent>
       </Card>
     </div>
+
+    {selectedPlatform && (
+      <SocialAuthModal
+        platform={selectedPlatform}
+        open={!!selectedPlatform}
+        onOpenChange={(open) => !open && setSelectedPlatform(null)}
+        onConnect={handleConnect}
+      />
+    )}
+    </>
   );
 }
 
@@ -378,8 +416,8 @@ function LandingPage() {
               Transforme Vídeos Longos em Clipes Virais
             </h1>
             <p className="text-xl text-slate-300">
-              Automatize a criação de clipes curtos e monetizáveis para YouTube Shorts, TikTok e Instagram.
-              Processamento ilimitado, sem marca d'água, com todas as funcionalidades premium.
+              Automatize a criação de clipes curtos e monetizáveis para YouTube Shorts, TikTok, Instagram e Rumble.
+              Processamento ilimitado, sem marca d'água, com análise de viralidade e publicação automática.
             </p>
             <div className="inline-block bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-2 rounded-full text-sm font-semibold">
               ✨ Versão Ilimitada Premium
@@ -400,7 +438,22 @@ function LandingPage() {
             <FeatureCard
               icon="🚀"
               title="Publicação Multi-Plataforma"
-              description="Publique em YouTube, TikTok e Instagram simultaneamente"
+              description="YouTube, TikTok, Instagram e Rumble"
+            />
+            <FeatureCard
+              icon="🎬"
+              title="Reframe Automático 9:16"
+              description="Detecção de rosto e centralização automática"
+            />
+            <FeatureCard
+              icon="📊"
+              title="Análise de Viralidade"
+              description="Score detalhado com 10 fatores de sucesso"
+            />
+            <FeatureCard
+              icon="⚡"
+              title="Processamento em Tempo Real"
+              description="Gere clipes em minutos, não em horas"
             />
           </div>
 

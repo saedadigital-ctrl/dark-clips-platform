@@ -250,3 +250,26 @@
 - [ ] Adicionar opções de categoria e tags padrão
 - [ ] Implementar desconexão/logout do Rumble
 - [ ] Salvar credenciais de forma segura
+
+
+## Melhorias na Landing Page
+
+- [ ] Redesenhar landing page com mais opções de plataformas
+- [ ] Adicionar Rumble como opção na landing page
+- [ ] Melhorar design visual e UX
+- [ ] Adicionar mais informações sobre funcionalidades
+- [ ] Criar seção de benefícios
+- [ ] Adicionar testimoniais ou casos de uso
+
+## Autenticação OAuth para Plataformas
+
+- [ ] Implementar autenticação OAuth para YouTube
+- [ ] Implementar autenticação OAuth para TikTok
+- [ ] Implementar autenticação OAuth para Instagram
+- [ ] Implementar autenticação OAuth para Rumble
+- [ ] Criar modal de conexão reutilizável
+- [ ] Salvar tokens de forma segura
+- [ ] Implementar refresh de tokens
+- [ ] Mostrar status de conexão visual
+- [ ] Adicionar opção de desconexão
+- [ ] Validar permissões de acesso
