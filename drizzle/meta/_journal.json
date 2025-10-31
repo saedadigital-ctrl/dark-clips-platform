@@ -15,6 +15,20 @@
       "when": 1761923469859,
       "tag": "0001_previous_storm",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1761923884067,
+      "tag": "0002_jittery_black_widow",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1761923895792,
+      "tag": "0003_outstanding_grandmaster",
+      "breakpoints": true
     }
   ]
 }

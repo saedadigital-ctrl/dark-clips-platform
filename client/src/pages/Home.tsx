@@ -108,15 +108,13 @@ function DashboardStats() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Minutos Usados
+            Processamento
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">
-            {stats.monthlyMinutesUsed}/{stats.monthlyMinutesLimit}
-          </div>
+          <div className="text-2xl font-bold">Ilimitado</div>
           <p className="text-xs text-muted-foreground mt-1">
-            {Math.round((stats.monthlyMinutesUsed / stats.monthlyMinutesLimit) * 100)}% do limite
+            Sem restrições de tempo
           </p>
         </CardContent>
       </Card>
@@ -128,9 +126,9 @@ function DashboardStats() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold capitalize">{stats.plan}</div>
+          <div className="text-2xl font-bold capitalize">Premium</div>
           <p className="text-xs text-muted-foreground mt-1">
-            Upgrade disponível
+            Acesso completo ilimitado
           </p>
         </CardContent>
       </Card>
@@ -322,20 +320,23 @@ function LandingPage() {
             </h1>
             <p className="text-xl text-slate-300">
               Automatize a criação de clipes curtos e monetizáveis para YouTube Shorts, TikTok e Instagram.
-              Perfeito para canais faceless.
+              Processamento ilimitado, sem marca d'água, com todas as funcionalidades premium.
             </p>
+            <div className="inline-block bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-2 rounded-full text-sm font-semibold">
+              ✨ Versão Ilimitada Premium
+            </div>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 my-12">
             <FeatureCard
-              icon="🎬"
-              title="Cortes Inteligentes"
-              description="Detecção automática de momentos relevantes com IA"
+              icon="🌟"
+              title="Processamento Ilimitado"
+              description="Sem restrições de minutos ou clipes por mês"
             />
             <FeatureCard
-              icon="📝"
-              title="Legendas Automáticas"
-              description="Legendas sincronizadas com estilo personalizável"
+              icon="🎨"
+              title="Sem Marca d'Água"
+              description="Todos os clipes são publicados sem marca d'Água"
             />
             <FeatureCard
               icon="🚀"
@@ -349,7 +350,7 @@ function LandingPage() {
           </Button>
 
           <p className="text-sm text-slate-400">
-            60 minutos de processamento por mês no plano gratuito
+            Versão Premium com acesso completo a todas as funcionalidades
           </p>
         </div>
       </main>

@@ -159,7 +159,6 @@ export const appRouter = router({
         logoUrl: z.string().optional(),
         introVideoUrl: z.string().optional(),
         outroVideoUrl: z.string().optional(),
-        watermarkText: z.string().optional(),
         isDefault: z.boolean().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
@@ -172,7 +171,6 @@ export const appRouter = router({
           logoUrl: input.logoUrl,
           introVideoUrl: input.introVideoUrl,
           outroVideoUrl: input.outroVideoUrl,
-          watermarkText: input.watermarkText,
           isDefault: input.isDefault || false,
         });
         return template;

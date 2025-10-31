@@ -11,9 +11,9 @@ export const users = mysqlTable("users", {
   email: varchar("email", { length: 320 }),
   loginMethod: varchar("loginMethod", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin", "editor", "viewer"]).default("user").notNull(),
-  plan: mysqlEnum("plan", ["free", "starter", "pro", "enterprise"]).default("free").notNull(),
+  plan: mysqlEnum("plan", ["free", "starter", "pro", "enterprise", "unlimited"]).default("unlimited").notNull(),
   monthlyMinutesUsed: int("monthlyMinutesUsed").default(0).notNull(),
-  monthlyMinutesLimit: int("monthlyMinutesLimit").default(60).notNull(), // 60 min for free plan
+  monthlyMinutesLimit: int("monthlyMinutesLimit").default(999999).notNull(), // Unlimited
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
@@ -92,7 +92,6 @@ export const brandTemplates = mysqlTable("brandTemplates", {
   logoUrl: varchar("logoUrl", { length: 2048 }),
   introVideoUrl: varchar("introVideoUrl", { length: 2048 }),
   outroVideoUrl: varchar("outroVideoUrl", { length: 2048 }),
-  watermarkText: varchar("watermarkText", { length: 100 }),
   isDefault: boolean("isDefault").default(false),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -122,11 +121,12 @@ export const processingJobs = mysqlTable("processingJobs", {
   id: int("id").autoincrement().primaryKey(),
   videoId: int("videoId"),
   clipId: int("clipId"),
-  jobType: mysqlEnum("jobType", ["transcription", "cutting", "subtitles", "narration", "publishing"]).notNull(),
+  jobType: mysqlEnum("jobType", ["transcription", "cutting", "subtitles", "narration", "publishing", "reframe", "branding"]).notNull(),
   status: mysqlEnum("status", ["pending", "processing", "completed", "failed"]).default("pending").notNull(),
   progress: int("progress").default(0), // 0-100
   errorMessage: text("errorMessage"),
   metadata: json("metadata"), // Store additional job data
+  retries: int("retries").default(0),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

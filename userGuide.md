@@ -114,14 +114,19 @@ Converse com o Manus AI a qualquer momento para solicitar mudanças ou adicionar
 
 ---
 
-## Planos e Limites
+## Versão Ilimitada Premium
 
-| Recurso | Gratuito | Starter | Pro | Enterprise |
-|---------|----------|---------|-----|------------|
-| Minutos/mês | 60 | 300 | 1000 | Ilimitado |
-| Clipes simultâneos | 1 | 3 | 10 | Ilimitado |
-| Plataformas | 1 | 2 | 3 | 3+ |
-| Marca d'água | Sim | Sim | Não | Não |
-| Suporte | Email | Email | Chat | Dedicado |
+Esta é a versão premium ilimitada da Dark Clips Platform com acesso completo a todas as funcionalidades:
 
-Upgrade disponível em "Configurações" → "Plano e Faturamento".
+| Recurso | Sua Versão |
+|---------|----------|
+| Minutos/mês | Ilimitado |
+| Clipes simultâneos | Ilimitado |
+| Plataformas | 3 (YouTube, TikTok, Instagram) |
+| Marca d'água | Nenhuma |
+| Narração IA | Incluída |
+| Branding Avançado | Incluído |
+| Analytics Completo | Incluído |
+| Suporte | Dedicado |
+
+Você tem acesso a todas as funcionalidades sem limitações!
