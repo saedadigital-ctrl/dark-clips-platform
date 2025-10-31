@@ -4,9 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl, APP_LOGO, APP_TITLE } from "@/const";
-import { Upload, BarChart3, Settings, LogOut, Loader2 } from "lucide-react";
+import { Upload, BarChart3, Settings, LogOut, Loader2, Link } from "lucide-react";
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
+import { Input } from "@/components/ui/input";
 
 export default function Home() {
   const { user, loading, isAuthenticated, logout } = useAuth();
@@ -139,6 +140,9 @@ function DashboardStats() {
 function VideoManagement() {
   const { data: videos, isLoading } = trpc.video.list.useQuery();
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [videoLink, setVideoLink] = useState("");
+  const [linkProcessing, setLinkProcessing] = useState(false);
+  const processVideoMutation = trpc.linkProcessing.processVideoFromLink.useMutation();
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -147,6 +151,23 @@ function VideoManagement() {
     setUploadProgress(10);
     // Simular upload
     setTimeout(() => setUploadProgress(100), 2000);
+  };
+
+  const handleProcessLink = async () => {
+    if (!videoLink.trim()) return;
+    setLinkProcessing(true);
+    try {
+      await processVideoMutation.mutateAsync({
+        url: videoLink,
+        numberOfClips: 5,
+        clipsFormat: "vertical",
+      });
+      setVideoLink("");
+    } catch (error) {
+      console.error("Erro ao processar link:", error);
+    } finally {
+      setLinkProcessing(false);
+    }
   };
 
   return (
@@ -192,6 +213,44 @@ function VideoManagement() {
                 </div>
               </div>
             )}
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">Ou</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Colar Link de Vídeo</label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="https://www.youtube.com/watch?v=... ou outro link"
+                  value={videoLink}
+                  onChange={(e) => setVideoLink(e.target.value)}
+                  disabled={linkProcessing}
+                />
+                <Button
+                  onClick={handleProcessLink}
+                  disabled={!videoLink.trim() || linkProcessing}
+                  className="whitespace-nowrap"
+                >
+                  {linkProcessing ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <>
+                      <Link className="w-4 h-4 mr-2" />
+                      Processar
+                    </>
+                  )}
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                YouTube, Vimeo, Google Drive, TikTok e Instagram suportados
+              </p>
+            </div>
           </div>
         </CardContent>
       </Card>
