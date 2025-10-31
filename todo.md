@@ -211,3 +211,30 @@
 - [ ] Adicionar aba de análise no Home
 - [ ] Exportar relatório de viralidade em PDF
 - [ ] Comparar múltiplos clipes lado a lado
+
+
+## Suporte para Rumble
+
+### Download de Rumble
+- [ ] Integrar suporte para download de vídeos do Rumble
+- [ ] Detectar URLs do Rumble automaticamente
+- [ ] Extrair metadados (título, duração, autor)
+- [ ] Validar qualidade do vídeo
+
+### Análise de Padrões Rumble
+- [ ] Estudar padrões de viralidade específicos do Rumble
+- [ ] Identificar diferenças com TikTok/YouTube
+- [ ] Criar scoring customizado para Rumble
+- [ ] Adicionar Rumble à comparação de plataformas
+
+### Publicação no Rumble
+- [ ] Integrar API do Rumble para publicação
+- [ ] Suportar upload de clipes
+- [ ] Adicionar metadados (título, descrição, tags)
+- [ ] Agendar publicação
+
+### Interface
+- [ ] Adicionar Rumble como opção de plataforma
+- [ ] Mostrar Rumble na comparação de plataformas
+- [ ] Adicionar ícone do Rumble
+- [ ] Exemplo de fluxo completo com Rumble

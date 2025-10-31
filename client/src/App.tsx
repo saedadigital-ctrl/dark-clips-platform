@@ -7,6 +7,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import LinkProcessor from "./pages/LinkProcessor";
 import ClipAnalysis from "./pages/ClipAnalysis";
+import RumbleExample from "./pages/RumbleExample";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/clips" component={LinkProcessor} />
       <Route path="/analysis" component={ClipAnalysis} />
+      <Route path="/rumble-example" component={RumbleExample} />
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />
