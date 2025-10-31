@@ -1,33 +1,376 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
-import { APP_LOGO, APP_TITLE, getLoginUrl } from "@/const";
-import { Streamdown } from 'streamdown';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { trpc } from "@/lib/trpc";
+import { getLoginUrl, APP_LOGO, APP_TITLE } from "@/const";
+import { Upload, BarChart3, Settings, LogOut, Loader2 } from "lucide-react";
+import { useState } from "react";
+import DashboardLayout from "@/components/DashboardLayout";
 
-/**
- * All content in this page are only for example, replace with your own feature implementation
- * When building pages, remember your instructions in Frontend Workflow, Frontend Best Practices, Design Guide and Common Pitfalls
- */
 export default function Home() {
-  // The userAuth hooks provides authentication state
-  // To implement login/logout functionality, simply call logout() or redirect to getLoginUrl()
-  let { user, loading, error, isAuthenticated, logout } = useAuth();
+  const { user, loading, isAuthenticated, logout } = useAuth();
+  const [activeTab, setActiveTab] = useState("dashboard");
 
-  // If theme is switchable in App.tsx, we can implement theme toggling like this:
-  // const { theme, toggleTheme } = useTheme();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
-  // Use APP_LOGO (as image src) and APP_TITLE if needed
+  if (!isAuthenticated) {
+    return <LandingPage />;
+  }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main>
-        {/* Example: lucide-react for icons */}
-        <Loader2 className="animate-spin" />
-        Example Page
-        {/* Example: Streamdown for markdown rendering */}
-        <Streamdown>Any **markdown** content</Streamdown>
-        <Button variant="default">Example Button</Button>
+    <DashboardLayout>
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold">Dark Clips Platform</h1>
+            <p className="text-muted-foreground mt-1">
+              Transforme vídeos longos em clipes curtos e monetizáveis
+            </p>
+          </div>
+          <Button variant="outline" onClick={logout}>
+            <LogOut className="w-4 h-4 mr-2" />
+            Sair
+          </Button>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+            <TabsTrigger value="videos">Vídeos</TabsTrigger>
+            <TabsTrigger value="settings">Configurações</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="dashboard" className="space-y-4">
+            <DashboardStats />
+          </TabsContent>
+
+          <TabsContent value="videos" className="space-y-4">
+            <VideoManagement />
+          </TabsContent>
+
+          <TabsContent value="settings" className="space-y-4">
+            <SettingsPanel />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </DashboardLayout>
+  );
+}
+
+function DashboardStats() {
+  const { data: stats, isLoading } = trpc.dashboard.stats.useQuery();
+
+  if (isLoading) {
+    return <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>;
+  }
+
+  if (!stats) {
+    return <div className="text-center py-8 text-muted-foreground">Nenhum dado disponível</div>;
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Total de Vídeos
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{stats.totalVideos}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {stats.videosProcessing} processando
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Total de Clipes
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">{stats.totalClips}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {stats.clipsPublished} publicados
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Minutos Usados
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold">
+            {stats.monthlyMinutesUsed}/{stats.monthlyMinutesLimit}
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {Math.round((stats.monthlyMinutesUsed / stats.monthlyMinutesLimit) * 100)}% do limite
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Plano Atual
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="text-2xl font-bold capitalize">{stats.plan}</div>
+          <p className="text-xs text-muted-foreground mt-1">
+            Upgrade disponível
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function VideoManagement() {
+  const { data: videos, isLoading } = trpc.video.list.useQuery();
+  const [uploadProgress, setUploadProgress] = useState(0);
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadProgress(10);
+    // Simular upload
+    setTimeout(() => setUploadProgress(100), 2000);
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Fazer Upload de Vídeo</CardTitle>
+          <CardDescription>
+            Selecione um vídeo do seu computador ou forneça um link
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:bg-accent transition">
+              <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="font-medium">Clique para selecionar ou arraste um arquivo</p>
+              <p className="text-sm text-muted-foreground">MP4, MOV, WebM até 2GB</p>
+              <input
+                type="file"
+                accept="video/*"
+                onChange={handleUpload}
+                className="hidden"
+                id="video-upload"
+              />
+              <label htmlFor="video-upload" className="cursor-pointer">
+                <Button variant="outline" className="mt-4" asChild>
+                  <span>Selecionar Arquivo</span>
+                </Button>
+              </label>
+            </div>
+
+            {uploadProgress > 0 && uploadProgress < 100 && (
+              <div className="space-y-2">
+                <div className="flex justify-between text-sm">
+                  <span>Enviando...</span>
+                  <span>{uploadProgress}%</span>
+                </div>
+                <div className="w-full bg-secondary rounded-full h-2">
+                  <div
+                    className="bg-primary h-2 rounded-full transition-all"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Vídeos Recentes</CardTitle>
+          <CardDescription>Seus últimos uploads</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="text-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto" />
+            </div>
+          ) : videos && videos.length > 0 ? (
+            <div className="space-y-2">
+              {videos.map((video) => (
+                <div
+                  key={video.id}
+                  className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent transition"
+                >
+                  <div className="flex-1">
+                    <p className="font-medium">{video.title}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {video.duration ? `${Math.round(video.duration / 60)} min` : "Duração desconhecida"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs px-2 py-1 rounded-full bg-secondary">
+                      {video.transcriptionStatus}
+                    </span>
+                    <Button variant="ghost" size="sm">Ver Detalhes</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-muted-foreground py-8">
+              Nenhum vídeo ainda. Comece fazendo upload!
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function SettingsPanel() {
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardHeader>
+          <CardTitle>Integrações com Redes Sociais</CardTitle>
+          <CardDescription>
+            Conecte suas contas de YouTube, TikTok e Instagram
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-3">
+            {["YouTube", "TikTok", "Instagram"].map((platform) => (
+              <div key={platform} className="flex items-center justify-between p-3 border rounded-lg">
+                <div>
+                  <p className="font-medium">{platform}</p>
+                  <p className="text-sm text-muted-foreground">Não conectado</p>
+                </div>
+                <Button variant="outline" size="sm">Conectar</Button>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Configurações de Marca</CardTitle>
+          <CardDescription>
+            Personalize cores, fontes e logotipo
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="outline" className="w-full">
+            <Settings className="w-4 h-4 mr-2" />
+            Gerenciar Templates
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Plano e Faturamento</CardTitle>
+          <CardDescription>
+            Gerencie sua assinatura
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button className="w-full">
+            <BarChart3 className="w-4 h-4 mr-2" />
+            Upgrade para Plano Pro
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function LandingPage() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
+      <nav className="border-b border-slate-700 bg-slate-900/50 backdrop-blur">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            {APP_LOGO && <img src={APP_LOGO} alt="Logo" className="w-8 h-8" />}
+            <span className="text-xl font-bold">{APP_TITLE}</span>
+          </div>
+          <Button asChild>
+            <a href={getLoginUrl()}>Entrar</a>
+          </Button>
+        </div>
+      </nav>
+
+      <main className="container mx-auto px-4 py-20">
+        <div className="max-w-3xl mx-auto text-center space-y-8">
+          <div className="space-y-4">
+            <h1 className="text-5xl md:text-6xl font-bold">
+              Transforme Vídeos Longos em Clipes Virais
+            </h1>
+            <p className="text-xl text-slate-300">
+              Automatize a criação de clipes curtos e monetizáveis para YouTube Shorts, TikTok e Instagram.
+              Perfeito para canais faceless.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 my-12">
+            <FeatureCard
+              icon="🎬"
+              title="Cortes Inteligentes"
+              description="Detecção automática de momentos relevantes com IA"
+            />
+            <FeatureCard
+              icon="📝"
+              title="Legendas Automáticas"
+              description="Legendas sincronizadas com estilo personalizável"
+            />
+            <FeatureCard
+              icon="🚀"
+              title="Publicação Multi-Plataforma"
+              description="Publique em YouTube, TikTok e Instagram simultaneamente"
+            />
+          </div>
+
+          <Button size="lg" asChild className="text-base h-12">
+            <a href={getLoginUrl()}>Começar Gratuitamente</a>
+          </Button>
+
+          <p className="text-sm text-slate-400">
+            60 minutos de processamento por mês no plano gratuito
+          </p>
+        </div>
       </main>
+    </div>
+  );
+}
+
+function FeatureCard({
+  icon,
+  title,
+  description,
+}: {
+  icon: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-6 hover:border-slate-600 transition">
+      <div className="text-4xl mb-4">{icon}</div>
+      <h3 className="text-lg font-semibold mb-2">{title}</h3>
+      <p className="text-slate-400">{description}</p>
     </div>
   );
 }

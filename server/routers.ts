@@ -1,11 +1,34 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
+import { z } from "zod";
+import {
+  createVideo,
+  getVideoById,
+  getUserVideos,
+  updateVideoTranscription,
+  createClip,
+  getVideoClips,
+  getUserClips,
+  updateClipStatus,
+  createBrandTemplate,
+  getUserBrandTemplates,
+  getDefaultBrandTemplate,
+  getSocialMediaCredentials,
+  getUserSocialMediaCredentials,
+  saveSocialMediaCredentials,
+  getClipPublications,
+  createProcessingJob,
+  updateProcessingJobStatus,
+  getClipAnalytics,
+  getUserById,
+} from "./db";
+import { storagePut } from "./storage";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
+  
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -17,12 +40,240 @@ export const appRouter = router({
     }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  // Video management
+  video: router({
+    upload: protectedProcedure
+      .input(z.object({
+        title: z.string().min(1),
+        description: z.string().optional(),
+        sourceUrl: z.string().optional(),
+        s3Key: z.string(),
+        s3Url: z.string(),
+        duration: z.number().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const video = await createVideo({
+          userId: ctx.user.id,
+          title: input.title,
+          description: input.description,
+          sourceUrl: input.sourceUrl,
+          s3Key: input.s3Key,
+          s3Url: input.s3Url,
+          duration: input.duration,
+          transcriptionStatus: "pending",
+          processingStatus: "pending",
+        });
+        return video;
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return await getUserVideos(ctx.user.id);
+    }),
+
+    get: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return await getVideoById(input.id);
+      }),
+
+    updateTranscription: protectedProcedure
+      .input(z.object({
+        videoId: z.number(),
+        transcription: z.string(),
+        status: z.enum(["pending", "processing", "completed", "failed"]),
+      }))
+      .mutation(async ({ input }) => {
+        await updateVideoTranscription(input.videoId, input.transcription, input.status);
+        return { success: true };
+      }),
+  }),
+
+  // Clip management
+  clip: router({
+    create: protectedProcedure
+      .input(z.object({
+        videoId: z.number(),
+        title: z.string().min(1),
+        description: z.string().optional(),
+        startTime: z.number(),
+        duration: z.number(),
+        format: z.enum(["vertical", "square", "horizontal"]),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const clip = await createClip({
+          videoId: input.videoId,
+          userId: ctx.user.id,
+          title: input.title,
+          description: input.description,
+          startTime: input.startTime,
+          duration: input.duration,
+          format: input.format,
+          processingStatus: "pending",
+          publishStatus: "draft",
+        });
+        return clip;
+      }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return await getUserClips(ctx.user.id);
+    }),
+
+    getByVideo: protectedProcedure
+      .input(z.object({ videoId: z.number() }))
+      .query(async ({ input }) => {
+        return await getVideoClips(input.videoId);
+      }),
+
+    updateStatus: protectedProcedure
+      .input(z.object({
+        clipId: z.number(),
+        processingStatus: z.enum(["pending", "processing", "completed", "failed"]).optional(),
+        publishStatus: z.enum(["draft", "scheduled", "published", "failed"]).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        await updateClipStatus(input.clipId, input.processingStatus || "pending", input.publishStatus);
+        return { success: true };
+      }),
+
+    publications: protectedProcedure
+      .input(z.object({ clipId: z.number() }))
+      .query(async ({ input }) => {
+        return await getClipPublications(input.clipId);
+      }),
+
+    analytics: protectedProcedure
+      .input(z.object({ clipId: z.number() }))
+      .query(async ({ input }) => {
+        return await getClipAnalytics(input.clipId);
+      }),
+  }),
+
+  // Brand templates
+  branding: router({
+    createTemplate: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        primaryColor: z.string().optional(),
+        secondaryColor: z.string().optional(),
+        fontFamily: z.string().optional(),
+        logoUrl: z.string().optional(),
+        introVideoUrl: z.string().optional(),
+        outroVideoUrl: z.string().optional(),
+        watermarkText: z.string().optional(),
+        isDefault: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const template = await createBrandTemplate({
+          userId: ctx.user.id,
+          name: input.name,
+          primaryColor: input.primaryColor || "#000000",
+          secondaryColor: input.secondaryColor || "#FFFFFF",
+          fontFamily: input.fontFamily || "Arial",
+          logoUrl: input.logoUrl,
+          introVideoUrl: input.introVideoUrl,
+          outroVideoUrl: input.outroVideoUrl,
+          watermarkText: input.watermarkText,
+          isDefault: input.isDefault || false,
+        });
+        return template;
+      }),
+
+    listTemplates: protectedProcedure.query(async ({ ctx }) => {
+      return await getUserBrandTemplates(ctx.user.id);
+    }),
+
+    getDefault: protectedProcedure.query(async ({ ctx }) => {
+      return await getDefaultBrandTemplate(ctx.user.id);
+    }),
+  }),
+
+  // Social media integrations
+  social: router({
+    getCredentials: protectedProcedure
+      .input(z.object({ platform: z.enum(["youtube", "tiktok", "instagram"]) }))
+      .query(async ({ ctx, input }) => {
+        return await getSocialMediaCredentials(ctx.user.id, input.platform);
+      }),
+
+    listCredentials: protectedProcedure.query(async ({ ctx }) => {
+      return await getUserSocialMediaCredentials(ctx.user.id);
+    }),
+
+    saveCredentials: protectedProcedure
+      .input(z.object({
+        platform: z.enum(["youtube", "tiktok", "instagram"]),
+        accessToken: z.string(),
+        refreshToken: z.string().optional(),
+        expiresAt: z.date().optional(),
+        channelId: z.string().optional(),
+        channelName: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await saveSocialMediaCredentials({
+          userId: ctx.user.id,
+          platform: input.platform as any,
+          accessToken: input.accessToken,
+          refreshToken: input.refreshToken || undefined,
+          expiresAt: input.expiresAt,
+          channelId: input.channelId,
+          channelName: input.channelName,
+          isConnected: true,
+        });
+        return { success: true };
+      }),
+  }),
+
+  // Dashboard & metrics
+  dashboard: router({
+    stats: protectedProcedure.query(async ({ ctx }) => {
+      const videos = await getUserVideos(ctx.user.id);
+      const clips = await getUserClips(ctx.user.id);
+      
+      const user = await getUserById(ctx.user.id);
+
+      return {
+        totalVideos: videos.length,
+        totalClips: clips.length,
+        monthlyMinutesUsed: user?.monthlyMinutesUsed || 0,
+        monthlyMinutesLimit: user?.monthlyMinutesLimit || 60,
+        plan: user?.plan || "free",
+        videosProcessing: videos.filter(v => v.processingStatus === "processing").length,
+        clipsPublished: clips.filter(c => c.publishStatus === "published").length,
+      };
+    }),
+
+    recentVideos: protectedProcedure.query(async ({ ctx }) => {
+      const videos = await getUserVideos(ctx.user.id);
+      return videos.slice(0, 5);
+    }),
+
+    recentClips: protectedProcedure.query(async ({ ctx }) => {
+      const clips = await getUserClips(ctx.user.id);
+      return clips.slice(0, 5);
+    }),
+  }),
+
+  // File upload helpers
+  files: router({
+    generateUploadUrl: protectedProcedure
+      .input(z.object({
+        filename: z.string(),
+        contentType: z.string(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        // Generate a unique key for the file
+        const timestamp = Date.now();
+        const random = Math.random().toString(36).substring(2, 8);
+        const fileKey = `videos/${ctx.user.id}/${timestamp}-${random}-${input.filename}`;
+
+        // Return the key for client-side upload
+        // In a real implementation, you'd generate a presigned URL
+        return {
+          fileKey,
+          uploadUrl: `/api/upload`, // Client will POST to this endpoint
+        };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
