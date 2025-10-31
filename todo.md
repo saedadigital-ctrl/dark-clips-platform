@@ -178,3 +178,36 @@
 - [ ] Agendar publicação
 - [ ] Rastrear performance
 - [ ] Sincronizar métricas automaticamente
+
+
+## Sistema de Pontuação de Viralidade Detalhado
+
+### Análise de Fatores
+- [ ] Criar serviço de análise detalhada com breakdown de fatores
+- [ ] Implementar cálculo ponderado de cada fator
+- [ ] Adicionar métricas de confiança para cada análise
+- [ ] Comparar com benchmarks de plataforma
+
+### Visualização de Score
+- [ ] Componente de card de viralidade com score principal
+- [ ] Barra de progresso circular com cores (vermelho/amarelo/verde)
+- [ ] Lista de fatores com scores individuais
+- [ ] Indicadores visuais de força/fraqueza
+
+### Gráficos e Análise Visual
+- [ ] Gráfico de radar mostrando todos os fatores
+- [ ] Gráfico de barras comparativo com padrões de sucesso
+- [ ] Timeline de momentos virais no clipe
+- [ ] Heatmap de engajamento esperado
+
+### Recomendações Detalhadas
+- [ ] Recomendações específicas por fator fraco
+- [ ] Priorização de melhorias por impacto
+- [ ] Exemplos de clipes bem-sucedidos com padrões similares
+- [ ] Dicas de edição para melhorar score
+
+### Integração
+- [ ] Mostrar análise detalhada no LinkProcessor
+- [ ] Adicionar aba de análise no Home
+- [ ] Exportar relatório de viralidade em PDF
+- [ ] Comparar múltiplos clipes lado a lado
