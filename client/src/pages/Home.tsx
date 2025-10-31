@@ -305,12 +305,12 @@ function SettingsPanel() {
         <CardHeader>
           <CardTitle>Integrações com Redes Sociais</CardTitle>
           <CardDescription>
-            Conecte suas contas de YouTube, TikTok e Instagram
+            Conecte suas contas de YouTube, TikTok, Instagram e Rumble
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {["YouTube", "TikTok", "Instagram"].map((platform) => (
+            {["YouTube", "TikTok", "Instagram", "Rumble"].map((platform) => (
               <div key={platform} className="flex items-center justify-between p-3 border rounded-lg">
                 <div>
                   <p className="font-medium">{platform}</p>

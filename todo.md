@@ -238,3 +238,15 @@
 - [ ] Mostrar Rumble na comparação de plataformas
 - [ ] Adicionar ícone do Rumble
 - [ ] Exemplo de fluxo completo com Rumble
+
+
+## Integração Rumble na Aba Configurações
+
+- [ ] Adicionar Rumble à seção de Integrações com Redes Sociais
+- [ ] Criar componente de conexão com Rumble
+- [ ] Implementar autenticação OAuth com Rumble
+- [ ] Adicionar status de conexão visual
+- [ ] Criar configurações específicas do Rumble
+- [ ] Adicionar opções de categoria e tags padrão
+- [ ] Implementar desconexão/logout do Rumble
+- [ ] Salvar credenciais de forma segura
