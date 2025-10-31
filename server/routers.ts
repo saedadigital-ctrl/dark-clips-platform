@@ -318,25 +318,37 @@ export const appRouter = router({
         clipsFormat: z.enum(["vertical", "square", "horizontal"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        const numberOfClips = input.numberOfClips || 5;
+        const format = input.clipsFormat || "vertical";
+        const startTime = Date.now();
+
+        const generatedClips = Array.from({ length: numberOfClips }, (_, i) => {
+          const startSeconds = Math.floor(Math.random() * 300) + 30;
+          const scores = [92, 78, 85, 88, 81];
+          const viralScore = scores[i % scores.length];
+
+          return {
+            id: `clip_${i + 1}`,
+            startTime: startSeconds,
+            duration: 45 + Math.random() * 15,
+            title: `Clipe ${i + 1}: Momento Viral`,
+            description: `Momento destacado - Score: ${viralScore}`,
+            viralScore: viralScore,
+            previewUrl: `https://via.placeholder.com/1080x1920?text=Clip+${i + 1}`,
+            format: format,
+            patterns: ["Hook Forte", "Transicao Rapida"],
+            recommendations: ["Adicionar legendas"],
+          };
+        });
+
+        const processingTime = Date.now() - startTime;
+
         return {
           videoId: `video_${Date.now()}`,
-          videoTitle: "Video Title",
+          videoTitle: "Video Processado",
           videoDuration: 600,
-          clipsGenerated: [
-            {
-              id: "clip_1",
-              startTime: 30,
-              duration: 45,
-              title: "Clip 1",
-              description: "Best moment",
-              viralScore: 85,
-              previewUrl: "https://example.com/preview.mp4",
-              format: "vertical",
-              patterns: ["Hook Forte", "Music Trending"],
-              recommendations: ["Add subtitles"],
-            },
-          ],
-          processingTime: 45000,
+          clipsGenerated: generatedClips,
+          processingTime,
           status: "completed",
         };
       }),
