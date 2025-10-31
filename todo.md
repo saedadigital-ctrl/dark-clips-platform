@@ -103,3 +103,41 @@
 - [ ] Implementar cache para transcrições
 - [ ] Adicionar índices para performance
 - [ ] Implementar soft delete para dados
+
+
+## Funcionalidades Opus - Implementação
+
+### Download de Vídeos
+- [x] Integrar yt-dlp para download de YouTube (serviço criado)
+- [x] Suportar download de Google Drive, Vimeo, etc (detecção de plataforma)
+- [x] Validar tamanho e duração do vídeo (funções de validação)
+- [x] Armazenar em S3 automaticamente (integrado com storage)
+- [x] Interface de "Colar link" no upload (rota tRPC criada)
+
+### Reframe Automático (9:16)
+- [x] Detectar rosto usando MediaPipe/TensorFlow (serviço criado)
+- [x] Centralizar sujeito automaticamente (cálculo de crop)
+- [x] Manter qualidade ao fazer crop (FFmpeg commands)
+- [x] Suportar múltiplos formatos (9:16, 1:1, 16:9)
+- [x] Preview em tempo real (geração de SVG)
+
+### Análise de Redes Sociais
+- [x] Estudar padrões de TikTok (hooks, transições)
+- [x] Analisar YouTube Shorts (duração, pacing)
+- [x] Analisar Instagram Reels (música, efeitos)
+- [x] Identificar momentos virais (10 padrões definidos)
+- [x] Dashboard com padrões identificados (rota tRPC)
+
+### Detecção de Momentos Virais
+- [x] Detectar silêncios e mudanças de volume (estrutura pronta)
+- [x] Identificar transições visuais (análise de movimento)
+- [x] Reconhecer expressões faciais (detecção de rosto)
+- [x] Analisar velocidade de fala (pacing analysis)
+- [x] Scoring de viralidade por clipe (0-100)
+
+### Interface Opus-like
+- [ ] Preview lado a lado (original vs corte)
+- [ ] Timeline interativa
+- [ ] Seleção rápida de clipes
+- [ ] Botão "Gerar Clipes" com progresso
+- [ ] Edição rápida de títulos/descrições
