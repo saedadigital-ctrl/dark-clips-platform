@@ -35,16 +35,24 @@ export default function LinkProcessor() {
 
   const handleValidateLink = async () => {
     setError("");
+    if (!videoUrl.trim()) {
+      setError("Por favor, insira uma URL valida");
+      return;
+    }
     try {
       const result = await validateLink.refetch();
-      if (!result.data) return;
+      if (!result.data) {
+        setError("Erro ao validar link. Tente novamente.");
+        return;
+      }
       if (result.data?.valid) {
         setVideoInfo(result.data);
       } else {
-        setError("Link inválido ou não suportado");
+        setError("Link invalido ou nao suportado. Tente outro link.");
       }
-    } catch (err) {
-      setError("Erro ao validar link");
+    } catch (err: any) {
+      console.error("Erro ao validar link:", err);
+      setError("Erro ao validar link. Verifique a URL e tente novamente.");
     }
   };
 
@@ -52,20 +60,27 @@ export default function LinkProcessor() {
     setError("");
     setIsProcessing(true);
     try {
+      if (!videoInfo) {
+        setError("Valide o link primeiro antes de gerar clipes");
+        setIsProcessing(false);
+        return;
+      }
+      
       const result = await processVideoMutation.mutateAsync({
         url: videoUrl,
         numberOfClips,
         clipsFormat: "vertical",
       });
 
-      if (result.status === "completed") {
+      if (result && result.status === "completed" && result.clipsGenerated) {
         setGeneratedClips(result.clipsGenerated);
         setSelectedClips(new Set(result.clipsGenerated.map((c) => c.id)));
       } else {
-        setError("Erro ao processar vídeo");
+        setError("Erro ao processar video. Tente novamente.");
       }
-    } catch (err) {
-      setError("Erro ao processar vídeo");
+    } catch (err: any) {
+      console.error("Erro ao processar video:", err);
+      setError("Erro ao processar video. Verifique o link e tente novamente.");
     } finally {
       setIsProcessing(false);
     }
