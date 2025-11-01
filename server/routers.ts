@@ -26,6 +26,7 @@ import {
 } from "./db";
 import { storagePut } from "./storage";
 import { videoProcessingRouter } from "./routers/videoProcessingRouter";
+import { queueRouter } from "./routers/queueRouter";
 
 export const appRouter = router({
   system: systemRouter,
@@ -312,6 +313,9 @@ export const appRouter = router({
 
   // Real video processing
   videoProcessing: videoProcessingRouter,
+
+  // Processing queue management
+  queue: queueRouter,
 
   // Link-based video processing (no upload needed)
   linkProcessing: router({

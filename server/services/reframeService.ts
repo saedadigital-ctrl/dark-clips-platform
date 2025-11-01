@@ -292,3 +292,122 @@ export async function analyzeMotion(
     };
   }
 }
+
+
+/**
+ * Gerar comando FFmpeg completo para reframe
+ */
+export function generateReframeCommandImproved(
+  inputFile: string,
+  outputFile: string,
+  cropArea: { cropX: number; cropY: number; cropWidth: number; cropHeight: number },
+  targetFormat: "vertical" | "square" | "horizontal" = "vertical"
+): string {
+  const targetDimensions = getTargetDimensions(1920, 1080, targetFormat);
+  
+  // Filtro crop: crop=width:height:x:y
+  const cropFilter = `crop=${cropArea.cropWidth}:${cropArea.cropHeight}:${cropArea.cropX}:${cropArea.cropY}`;
+  
+  // Filtro scale para redimensionar para o tamanho final
+  const scaleFilter = `scale=${targetDimensions.width}:${targetDimensions.height}`;
+  
+  // Comando FFmpeg com filtro de reframe
+  const command = [
+    "ffmpeg",
+    "-i", inputFile,
+    "-vf", `${cropFilter},${scaleFilter}`,
+    "-c:v", "libx264",
+    "-preset", "medium",
+    "-crf", "23",
+    "-c:a", "aac",
+    "-b:a", "128k",
+    outputFile,
+  ].join(" ");
+  
+  return command;
+}
+
+/**
+ * Validar se o reframe eh viavel
+ */
+export function validateReframeImproved(
+  videoWidth: number,
+  videoHeight: number,
+  targetFormat: "vertical" | "square" | "horizontal" = "vertical"
+): { valid: boolean; issues: string[] } {
+  const issues: string[] = [];
+
+  // Validar dimensoes minimas
+  if (videoWidth < 480 || videoHeight < 480) {
+    issues.push("Video muito pequeno (minimo 480x480)");
+  }
+
+  // Validar aspect ratio
+  const targetDimensions = getTargetDimensions(videoWidth, videoHeight, targetFormat);
+  const targetAspectRatio = targetDimensions.width / targetDimensions.height;
+  const videoAspectRatio = videoWidth / videoHeight;
+
+  // Se aspect ratio eh muito diferente, pode resultar em crop muito agressivo
+  if (Math.abs(videoAspectRatio - targetAspectRatio) > 2) {
+    issues.push(
+      `Aspect ratio muito diferente (video: ${videoAspectRatio.toFixed(2)}, alvo: ${targetAspectRatio.toFixed(2)})`
+    );
+  }
+
+  return {
+    valid: issues.length === 0,
+    issues,
+  };
+}
+
+/**
+ * Gerar preview melhorado com mais detalhes
+ */
+export function generateReframePreviewImproved(
+  originalWidth: number,
+  originalHeight: number,
+  cropArea: { cropX: number; cropY: number; cropWidth: number; cropHeight: number },
+  targetFormat: "vertical" | "square" | "horizontal" = "vertical"
+): string {
+  const targetDimensions = getTargetDimensions(originalWidth, originalHeight, targetFormat);
+  
+  // Calcular escala para visualizacao (max 400px)
+  const scale = Math.min(400 / originalWidth, 400 / originalHeight);
+  const displayWidth = originalWidth * scale;
+  const displayHeight = originalHeight * scale;
+  const cropX = cropArea.cropX * scale;
+  const cropY = cropArea.cropY * scale;
+  const cropWidth = cropArea.cropWidth * scale;
+  const cropHeight = cropArea.cropHeight * scale;
+
+  // SVG com visualizacao do crop
+  const svg = `
+    <svg width="${displayWidth}" height="${displayHeight}" viewBox="0 0 ${displayWidth} ${displayHeight}">
+      <!-- Video original -->
+      <rect width="${displayWidth}" height="${displayHeight}" fill="#f0f0f0" stroke="#ccc" stroke-width="2"/>
+      
+      <!-- Area de crop -->
+      <rect x="${cropX}" y="${cropY}" width="${cropWidth}" height="${cropHeight}" 
+            fill="none" stroke="#00ff00" stroke-width="2" stroke-dasharray="5,5"/>
+      
+      <!-- Area descartada (escurecida) -->
+      <rect width="${displayWidth}" height="${cropY}" fill="rgba(0,0,0,0.3)"/>
+      <rect y="${cropY + cropHeight}" width="${displayWidth}" height="${displayHeight - cropY - cropHeight}" fill="rgba(0,0,0,0.3)"/>
+      <rect y="${cropY}" width="${cropX}" height="${cropHeight}" fill="rgba(0,0,0,0.3)"/>
+      <rect x="${cropX + cropWidth}" y="${cropY}" width="${displayWidth - cropX - cropWidth}" height="${cropHeight}" fill="rgba(0,0,0,0.3)"/>
+      
+      <!-- Informacoes -->
+      <text x="10" y="20" font-size="12" fill="#333">
+        Original: ${originalWidth}x${originalHeight}
+      </text>
+      <text x="10" y="35" font-size="12" fill="#333">
+        Crop: ${cropArea.cropWidth}x${cropArea.cropHeight}
+      </text>
+      <text x="10" y="50" font-size="12" fill="#333">
+        Formato: ${targetFormat}
+      </text>
+    </svg>
+  `;
+
+  return svg.trim();
+}

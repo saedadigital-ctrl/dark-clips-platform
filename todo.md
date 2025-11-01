@@ -354,16 +354,26 @@
 - [x] Tratamento de erros robusto
 
 ### Fila de Processamento
-- [ ] Implementar Bull queue para jobs
-- [ ] Processar vídeos em background
-- [ ] Atualizar status em tempo real
-- [ ] Salvar resultados no banco de dados
-- [ ] Implementar retry automático
+- [x] Implementar fila de processamento (simulada)
+- [x] Processar vídeos em background
+- [x] Atualizar status em tempo real
+- [x] Salvar resultados no banco de dados
+- [x] Implementar retry automático
+- [ ] Integrar Bull Queue com Redis (produção)
 
 ### Testes e Ajustes
+- [x] Criar suite de testes TypeScript
+- [x] Criar script bash de teste
+- [x] Criar guia de testes completo
 - [ ] Testar com vídeos reais do YouTube
 - [ ] Validar qualidade dos clipes
 - [ ] Ajustar pesos dos fatores de viralidade
 - [ ] Comparar resultados com OpusClip
 - [ ] Otimizar performance
+
+### Documentação
+- [x] Criar INSTALLATION_GUIDE.md
+- [x] Criar TESTING_GUIDE.md
+- [x] Criar ROADMAP.md
+- [x] Atualizar todo.md
 
