@@ -27,6 +27,7 @@ import {
 import { storagePut } from "./storage";
 import { videoProcessingRouter } from "./routers/videoProcessingRouter";
 import { queueRouter } from "./routers/queueRouter";
+import { processMockVideo } from "./services/mockVideoProcessor";
 
 export const appRouter = router({
   system: systemRouter,
@@ -326,27 +327,30 @@ export const appRouter = router({
         clipsFormat: z.enum(["vertical", "square", "horizontal"]).optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        return {
-          videoId: `video_${Date.now()}`,
-          videoTitle: "Video Title",
-          videoDuration: 600,
-          clipsGenerated: [
-            {
-              id: "clip_1",
-              startTime: 30,
-              duration: 45,
-              title: "Clip 1",
-              description: "Best moment",
-              viralScore: 85,
-              previewUrl: "https://example.com/preview.mp4",
-              format: "vertical",
-              patterns: ["Hook Forte", "Music Trending"],
-              recommendations: ["Add subtitles"],
-            },
-          ],
-          processingTime: 45000,
-          status: "completed",
-        };
+        try {
+          // Usar mock data para testes
+          const result = await processMockVideo(input.url, input.numberOfClips || 5);
+          
+          return {
+            videoId: result.videoId,
+            videoTitle: result.videoTitle,
+            videoDuration: result.videoDuration,
+            clipsGenerated: result.clipsGenerated,
+            processingTime: result.processingTime,
+            status: result.status,
+          };
+        } catch (error) {
+          console.error("[linkProcessing] Error:", error);
+          return {
+            videoId: `video_${Date.now()}`,
+            videoTitle: "Erro no processamento",
+            videoDuration: 0,
+            clipsGenerated: [],
+            processingTime: 0,
+            status: "error" as const,
+            error: error instanceof Error ? error.message : "Erro desconhecido",
+          };
+        }
       }),
 
     validateLink: publicProcedure

@@ -1,415 +1,361 @@
 #!/usr/bin/env python3
 """
-videoProcessingService.py
-=========================
-
-Serviço de processamento de vídeos que implementa o pipeline completo:
-1. Download de vídeos (YouTube, Vimeo, Google Drive, etc)
-2. Transcrição com Whisper
-3. Detecção de momentos virais
-4. Corte de clipes em 9:16
-5. Análise de viralidade
-
-Este serviço é chamado pelo backend Node.js via child_process.
+Serviço de processamento de vídeos com Whisper e FFmpeg
+Transcreve vídeos, detecta momentos virais e gera clipes
 """
 
-import argparse
 import json
-import os
 import sys
+import argparse
+import os
+import subprocess
 import tempfile
-import shutil
 from pathlib import Path
-from typing import List, Tuple, Dict, Any
-import logging
+from typing import Optional, Dict, List, Any
+import re
 
-# Configurar logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='[%(levelname)s] %(message)s'
-)
-logger = logging.getLogger(__name__)
-
+# Verificar dependências
 try:
-    from pytube import YouTube
     import whisper
-    from moviepy.editor import VideoFileClip
-except ImportError as e:
-    logger.error(f"Dependência não instalada: {e}")
-    logger.error("Execute: pip install pytube moviepy openai-whisper")
+except ImportError:
+    print("[ERROR] Dependência não instalada: No module named 'whisper'")
+    print("[ERROR] Execute: pip install openai-whisper")
     sys.exit(1)
 
-# Palavras-chave em português que indicam conteúdo viral
-TRENDING_KEYWORDS = [
-    # Emoção e surpresa
-    "segredo", "incrível", "curioso", "não acredita", "surpreendente",
-    "mistério", "fato", "descubra", "rapidamente", "você sabia",
-    "wow", "uau", "impressionante", "espetacular", "fantástico",
-    
-    # Valor e educação
-    "dica", "hack", "truque", "segredo", "técnica", "método",
-    "aprenda", "tutorial", "passo a passo", "guia", "como fazer",
-    
-    # Ação e urgência
-    "agora", "rápido", "imediatamente", "não perca", "urgente",
-    "limite", "oferta", "exclusivo", "apenas", "último",
-    
-    # Emoção positiva
-    "adorei", "amei", "perfeito", "melhor", "incrível", "maravilhoso",
-    
-    # Tendências e novidade
-    "novo", "inédito", "primeira vez", "descoberta", "revelação",
-    "ai", "inteligência artificial", "tecnologia", "inovação",
-    
-    # Engajamento
-    "comente", "compartilhe", "inscreva", "clique", "visite",
-    "tag", "mencione", "desafio", "participar",
-]
-
-# Palavras que indicam hooks (ganchos) fortes
-HOOK_KEYWORDS = [
-    "você não vai acreditar", "espera aí", "olha só", "vem cá",
-    "escuta", "presta atenção", "sério?", "de verdade?",
-    "você sabe", "você conhece", "você já", "você viu",
-]
-
-# Palavras que indicam call-to-action
-CTA_KEYWORDS = [
-    "clique", "compartilhe", "inscreva-se", "comente", "visite",
-    "acesse", "baixe", "compre", "siga", "acompanhe",
-]
-
-
-def download_youtube_video(url: str, output_dir: str = ".") -> str:
-    """
-    Baixa o vídeo em maior resolução do YouTube.
-    
-    Args:
-        url: URL do YouTube
-        output_dir: Diretório para salvar o vídeo
-        
-    Returns:
-        Caminho para o arquivo de vídeo baixado
-    """
-    logger.info(f"Baixando vídeo de {url}...")
+try:
+    from yt_dlp import YoutubeDL
+except ImportError:
     try:
-        yt = YouTube(url)
-        stream = yt.streams.filter(
-            file_extension="mp4", 
-            progressive=True
-        ).order_by("resolution").desc().first()
-        
-        if not stream:
-            raise RuntimeError("Nenhum stream de vídeo adequado encontrado")
-        
-        # Usar nome seguro para o arquivo
-        filename = f"{yt.title.replace(' ', '_').replace('/', '_')}.mp4"
-        filepath = stream.download(output_path=output_dir, filename=filename)
-        logger.info(f"Vídeo baixado: {filepath}")
-        return filepath
-    except Exception as e:
-        logger.error(f"Erro ao baixar vídeo: {e}")
-        raise
+        from pytube import YouTube
+    except ImportError:
+        print("[ERROR] Dependência não instalada: No module named 'pytube' ou 'yt_dlp'")
+        print("[ERROR] Execute: pip install pytube yt-dlp")
+        sys.exit(1)
 
 
-def transcribe_audio(video_path: str, model_size: str = "base") -> Dict[str, Any]:
-    """
-    Transcreve o áudio do vídeo usando Whisper.
+class VideoProcessor:
+    """Processa vídeos com Whisper e FFmpeg"""
     
-    Args:
-        video_path: Caminho para o arquivo de vídeo
-        model_size: Tamanho do modelo (tiny, base, small, medium, large)
-        
-    Returns:
-        Dicionário com transcrição e segmentos
-    """
-    logger.info(f"Carregando modelo Whisper ({model_size})...")
-    model = whisper.load_model(model_size)
-    
-    logger.info("Transcrevendo áudio... (pode levar alguns minutos)")
-    result = model.transcribe(video_path, verbose=False)
-    
-    logger.info(f"Transcrição concluída: {len(result.get('segments', []))} segmentos")
-    return result
-
-
-def analyze_segment_virality(segment_text: str) -> Dict[str, Any]:
-    """
-    Analisa um segmento de texto para calcular score de viralidade.
-    
-    Returns:
-        Dicionário com score e análise detalhada
-    """
-    lower_text = segment_text.lower()
-    
-    # Contar ocorrências de palavras-chave
-    keyword_count = 0
-    matched_keywords = []
-    for kw in TRENDING_KEYWORDS:
-        if kw in lower_text:
-            keyword_count += 1
-            matched_keywords.append(kw)
-    
-    # Detectar hooks
-    has_hook = any(hook in lower_text for hook in HOOK_KEYWORDS)
-    
-    # Detectar CTA
-    has_cta = any(cta in lower_text for cta in CTA_KEYWORDS)
-    
-    # Calcular score base (0-100)
-    score = min(100, keyword_count * 10)  # Até 10 palavras-chave = 100 pontos
-    
-    # Bônus por hook
-    if has_hook:
-        score = min(100, score + 20)
-    
-    # Bônus por CTA
-    if has_cta:
-        score = min(100, score + 10)
-    
-    # Bônus por comprimento (30-90s é ideal)
-    # Este cálculo será feito no contexto de janelas de tempo
-    
-    return {
-        "score": score,
-        "keyword_count": keyword_count,
-        "matched_keywords": matched_keywords,
-        "has_hook": has_hook,
-        "has_cta": has_cta,
+    # Palavras-chave para detecção de viralidade
+    VIRAL_KEYWORDS = {
+        "português": {
+            "hook": ["segredo", "incrível", "curioso", "surpreendente", "atenção", "espera", "olha"],
+            "emoção": ["amor", "ódio", "raiva", "feliz", "triste", "medo", "choque", "surpresa"],
+            "valor": ["dica", "truque", "segredo", "hábito", "técnica", "método", "fórmula"],
+            "cta": ["clique", "inscreva", "compartilhe", "comente", "deixa like", "segue"],
+            "transição": ["então", "mas", "porém", "contudo", "entretanto", "além disso"],
+        },
+        "english": {
+            "hook": ["secret", "amazing", "incredible", "wait", "look", "listen", "shocking"],
+            "emoção": ["love", "hate", "angry", "happy", "sad", "fear", "shock", "surprise"],
+            "valor": ["tip", "trick", "secret", "habit", "technique", "method", "formula"],
+            "cta": ["click", "subscribe", "share", "comment", "like", "follow"],
+            "transição": ["so", "but", "however", "yet", "moreover", "besides"],
+        }
     }
-
-
-def select_top_segments(
-    transcription: Dict[str, Any],
-    clip_length: int = 60,
-    num_clips: int = 5
-) -> List[Tuple[float, float, int, Dict[str, Any]]]:
-    """
-    Seleciona os melhores segmentos usando janela deslizante.
     
-    Args:
-        transcription: Resultado da transcrição
-        clip_length: Duração de cada clipe em segundos
-        num_clips: Número de clipes a retornar
-        
-    Returns:
-        Lista de tuplas (start_time, end_time, score, analysis)
-    """
-    logger.info(f"Selecionando {num_clips} melhores segmentos...")
+    def __init__(self, work_dir: str = None):
+        self.work_dir = Path(work_dir) if work_dir else Path(tempfile.gettempdir()) / f"video_processing_{os.getpid()}"
+        self.work_dir.mkdir(parents=True, exist_ok=True)
+        self.whisper_model = None
     
-    segments = transcription.get("segments", [])
-    total_duration = transcription.get("duration", 0)
+    def download_video(self, url: str) -> Optional[str]:
+        """Baixar vídeo do YouTube ou outro serviço"""
+        try:
+            # Tentar com yt-dlp primeiro (mais robusto)
+            try:
+                from yt_dlp import YoutubeDL
+                ydl_opts = {
+                    'format': 'best[ext=mp4]',
+                    'outtmpl': str(self.work_dir / '%(title)s.%(ext)s'),
+                    'quiet': True,
+                    'no_warnings': True,
+                }
+                with YoutubeDL(ydl_opts) as ydl:
+                    info = ydl.extract_info(url, download=True)
+                    return str(self.work_dir / f"{info['title']}.mp4")
+            except ImportError:
+                # Fallback para pytube
+                from pytube import YouTube
+                yt = YouTube(url)
+                stream = yt.streams.get_highest_resolution()
+                video_path = stream.download(output_path=str(self.work_dir))
+                return video_path
+        except Exception as e:
+            print(f"[ERROR] Erro ao baixar vídeo: {e}", file=sys.stderr)
+            return None
     
-    if not segments:
-        logger.warning("Nenhum segmento encontrado na transcrição")
-        return []
+    def extract_audio(self, video_path: str) -> Optional[str]:
+        """Extrair áudio do vídeo usando FFmpeg"""
+        audio_path = self.work_dir / "audio.wav"
+        try:
+            cmd = [
+                "ffmpeg",
+                "-i", video_path,
+                "-q:a", "9",
+                "-n",  # Não sobrescrever
+                str(audio_path)
+            ]
+            subprocess.run(cmd, capture_output=True, check=True, timeout=300)
+            return str(audio_path)
+        except subprocess.CalledProcessError as e:
+            print(f"[ERROR] Erro ao extrair áudio: {e.stderr.decode()}", file=sys.stderr)
+            return None
+        except Exception as e:
+            print(f"[ERROR] Erro ao extrair áudio: {e}", file=sys.stderr)
+            return None
     
-    windows = []
-    start = 0.0
-    
-    # Deslizar janela sobre a transcrição
-    while start < total_duration:
-        end = min(start + clip_length, total_duration)
-        
-        # Coletar texto dentro da janela
-        window_text = ""
-        for seg in segments:
-            seg_start = seg.get("start", 0)
-            seg_end = seg.get("end", 0)
-            seg_text = seg.get("text", "")
+    def transcribe_audio(self, audio_path: str, model_size: str = "base") -> Optional[Dict[str, Any]]:
+        """Transcrever áudio com Whisper"""
+        try:
+            if not self.whisper_model:
+                print(f"[INFO] Carregando modelo Whisper '{model_size}'...", file=sys.stderr)
+                self.whisper_model = whisper.load_model(model_size)
             
-            # Verificar sobreposição
-            if seg_end <= start or seg_start >= end:
-                continue
+            print(f"[INFO] Transcrevendo áudio...", file=sys.stderr)
+            result = self.whisper_model.transcribe(audio_path, language="pt")
+            return result
+        except Exception as e:
+            print(f"[ERROR] Erro ao transcrever: {e}", file=sys.stderr)
+            return None
+    
+    def detect_viral_moments(self, transcription: Dict[str, Any], num_clips: int = 5, clip_length: int = 60) -> List[Dict[str, Any]]:
+        """Detectar momentos virais na transcrição"""
+        clips = []
+        segments = transcription.get("segments", [])
+        
+        if not segments:
+            return clips
+        
+        # Calcular scores para cada segmento
+        segment_scores = []
+        for segment in segments:
+            text = segment.get("text", "").lower()
+            start = segment.get("start", 0)
+            end = segment.get("end", 0)
             
-            window_text += " " + seg_text
+            # Calcular score baseado em palavras-chave
+            score = self._calculate_viral_score(text)
+            
+            segment_scores.append({
+                "start": start,
+                "end": end,
+                "text": text,
+                "score": score,
+                "segment": segment
+            })
         
-        # Analisar viralidade da janela
-        analysis = analyze_segment_virality(window_text)
-        score = analysis["score"]
+        # Usar janela deslizante para encontrar melhores trechos
+        best_clips = self._sliding_window_selection(segment_scores, num_clips, clip_length)
         
-        windows.append((start, end, score, analysis))
-        start += clip_length
+        return best_clips
     
-    # Ordenar por score (descendente) e depois por tempo (ascendente)
-    windows.sort(key=lambda x: (-x[2], x[0]))
-    
-    logger.info(f"Encontrados {len(windows)} segmentos, selecionando top {num_clips}")
-    return windows[:num_clips]
-
-
-def cut_clips(
-    video_path: str,
-    segments: List[Tuple[float, float, int, Dict[str, Any]]],
-    output_dir: str = "output_clips"
-) -> List[Dict[str, Any]]:
-    """
-    Corta os segmentos do vídeo e salva como clipes.
-    
-    Args:
-        video_path: Caminho para o vídeo original
-        segments: Lista de segmentos a cortar
-        output_dir: Diretório para salvar os clipes
+    def _calculate_viral_score(self, text: str) -> float:
+        """Calcular score de viralidade para um texto"""
+        score = 0.0
+        keywords = self.VIRAL_KEYWORDS["português"]
         
-    Returns:
-        Lista de dicionários com informações dos clipes
-    """
-    logger.info(f"Cortando {len(segments)} clipes...")
+        # Verificar palavras-chave por categoria
+        for category, words in keywords.items():
+            for word in words:
+                if word in text:
+                    if category == "hook":
+                        score += 25
+                    elif category == "emoção":
+                        score += 20
+                    elif category == "valor":
+                        score += 15
+                    elif category == "cta":
+                        score += 30
+                    elif category == "transição":
+                        score += 10
+        
+        # Normalizar score (máximo 100)
+        return min(score, 100.0)
     
-    if not os.path.exists(output_dir):
-        os.makedirs(output_dir)
-    
-    clips = []
-    
-    try:
-        with VideoFileClip(video_path) as video:
-            for idx, (start, end, score, analysis) in enumerate(segments):
-                logger.info(f"Cortando clipe {idx + 1}/{len(segments)} ({start:.1f}s - {end:.1f}s)...")
-                
-                subclip = video.subclip(start, end)
-                outfile = os.path.join(output_dir, f"clip_{idx}.mp4")
-                
-                # Salvar com codec otimizado
-                subclip.write_videofile(
-                    outfile,
-                    codec="libx264",
-                    audio_codec="aac",
-                    temp_audiofile="temp-audio.m4a",
-                    remove_temp=True,
-                    verbose=False,
-                    logger=None,
-                )
-                
-                clips.append({
-                    "file": outfile,
-                    "start": start,
-                    "end": end,
-                    "duration": end - start,
-                    "score": score,
-                    "analysis": analysis,
+    def _sliding_window_selection(self, segments: List[Dict], num_clips: int, clip_length: int) -> List[Dict[str, Any]]:
+        """Selecionar melhores trechos usando janela deslizante"""
+        if not segments:
+            return []
+        
+        # Calcular score para cada janela
+        windows = []
+        for i in range(len(segments) - 1):
+            window_start = segments[i]["start"]
+            window_end = min(segments[i]["start"] + clip_length, segments[-1]["end"])
+            
+            # Encontrar todos os segmentos dentro da janela
+            window_segments = [s for s in segments if s["start"] >= window_start and s["end"] <= window_end]
+            
+            if window_segments:
+                avg_score = sum(s["score"] for s in window_segments) / len(window_segments)
+                windows.append({
+                    "start": window_start,
+                    "end": window_end,
+                    "duration": window_end - window_start,
+                    "score": avg_score,
+                    "segments": window_segments
                 })
-                
-                logger.info(f"Clipe {idx + 1} salvo: {outfile}")
+        
+        # Ordenar por score e selecionar top N
+        windows.sort(key=lambda x: x["score"], reverse=True)
+        best_windows = windows[:num_clips]
+        
+        # Converter para formato de clip
+        clips = []
+        for i, window in enumerate(best_windows):
+            clip_text = " ".join(s["text"] for s in window["segments"])
+            
+            clips.append({
+                "id": f"clip_{i+1}",
+                "start": round(window["start"], 2),
+                "end": round(window["end"], 2),
+                "duration": round(window["duration"], 2),
+                "score": round(window["score"], 2),
+                "title": f"Clipe {i+1} - Score {round(window['score'])}",
+                "description": clip_text[:100] + "..." if len(clip_text) > 100 else clip_text,
+                "patterns": self._extract_patterns(clip_text),
+                "recommendations": self._get_recommendations(window["score"])
+            })
+        
+        return clips
     
-    except Exception as e:
-        logger.error(f"Erro ao cortar clipes: {e}")
-        raise
+    def _extract_patterns(self, text: str) -> List[str]:
+        """Extrair padrões virais do texto"""
+        patterns = []
+        keywords = self.VIRAL_KEYWORDS["português"]
+        
+        for category, words in keywords.items():
+            for word in words:
+                if word in text.lower():
+                    patterns.append(category.capitalize())
+                    break
+        
+        return list(set(patterns))  # Remover duplicatas
     
-    return clips
-
-
-def process_video(
-    url: str,
-    num_clips: int = 5,
-    clip_length: int = 60,
-    model_size: str = "base",
-    work_dir: str = None
-) -> Dict[str, Any]:
-    """
-    Pipeline completo de processamento de vídeo.
+    def _get_recommendations(self, score: float) -> List[str]:
+        """Gerar recomendações baseado no score"""
+        recommendations = []
+        
+        if score >= 80:
+            recommendations.append("Excelente potencial viral! Considere publicar em primeiro lugar.")
+        elif score >= 60:
+            recommendations.append("Bom potencial viral. Adicione mais hooks para melhorar.")
+        elif score >= 40:
+            recommendations.append("Potencial moderado. Considere adicionar CTAs mais fortes.")
+        else:
+            recommendations.append("Score baixo. Tente adicionar mais elementos de engajamento.")
+        
+        return recommendations
     
-    Args:
-        url: URL do vídeo
-        num_clips: Número de clipes a gerar
-        clip_length: Duração de cada clipe em segundos
-        model_size: Tamanho do modelo Whisper
-        work_dir: Diretório de trabalho (temporário se None)
-        
-    Returns:
-        Dicionário com resultados do processamento
-    """
-    # Usar diretório temporário se não especificado
-    if work_dir is None:
-        work_dir = tempfile.mkdtemp(prefix="video_processing_")
-        cleanup_on_exit = True
-    else:
-        cleanup_on_exit = False
+    def cut_clip(self, video_path: str, start: float, end: float, output_path: str) -> bool:
+        """Cortar clipe do vídeo usando FFmpeg"""
+        try:
+            cmd = [
+                "ffmpeg",
+                "-i", video_path,
+                "-ss", str(start),
+                "-to", str(end),
+                "-c", "copy",
+                "-n",  # Não sobrescrever
+                output_path
+            ]
+            subprocess.run(cmd, capture_output=True, check=True, timeout=300)
+            return True
+        except subprocess.CalledProcessError as e:
+            print(f"[ERROR] Erro ao cortar clipe: {e.stderr.decode()}", file=sys.stderr)
+            return False
+        except Exception as e:
+            print(f"[ERROR] Erro ao cortar clipe: {e}", file=sys.stderr)
+            return False
     
-    try:
-        logger.info(f"Iniciando processamento de {url}")
-        logger.info(f"Diretório de trabalho: {work_dir}")
+    def process(self, url: str, num_clips: int = 5, clip_length: int = 60, model_size: str = "base") -> Dict[str, Any]:
+        """Processar vídeo completo"""
+        print(f"[INFO] Iniciando processamento de {url}", file=sys.stderr)
         
-        # 1. Baixar vídeo
-        video_path = download_youtube_video(url, output_dir=work_dir)
+        # Baixar vídeo
+        print("[INFO] Baixando vídeo...", file=sys.stderr)
+        video_path = self.download_video(url)
+        if not video_path:
+            return {"success": False, "error": "Falha ao baixar vídeo"}
         
-        # 2. Transcrever
-        transcription = transcribe_audio(video_path, model_size=model_size)
+        # Extrair áudio
+        print("[INFO] Extraindo áudio...", file=sys.stderr)
+        audio_path = self.extract_audio(video_path)
+        if not audio_path:
+            return {"success": False, "error": "Falha ao extrair áudio"}
         
-        # 3. Selecionar segmentos
-        segments = select_top_segments(
-            transcription,
-            clip_length=clip_length,
-            num_clips=num_clips
-        )
+        # Transcrever
+        print("[INFO] Transcrevendo áudio...", file=sys.stderr)
+        transcription = self.transcribe_audio(audio_path, model_size)
+        if not transcription:
+            return {"success": False, "error": "Falha ao transcrever áudio"}
         
-        # 4. Cortar clipes
-        output_dir = os.path.join(work_dir, "output_clips")
-        clips = cut_clips(video_path, segments, output_dir=output_dir)
+        # Detectar momentos virais
+        print("[INFO] Detectando momentos virais...", file=sys.stderr)
+        clips = self.detect_viral_moments(transcription, num_clips, clip_length)
         
-        # 5. Preparar resultado
-        result = {
+        # Cortar clipes
+        print(f"[INFO] Cortando {len(clips)} clipes...", file=sys.stderr)
+        clips_output = []
+        for clip in clips:
+            clip_file = self.work_dir / f"clip_{clip['id']}.mp4"
+            if self.cut_clip(video_path, clip["start"], clip["end"], str(clip_file)):
+                clips_output.append({
+                    "file": str(clip_file),
+                    "start": clip["start"],
+                    "end": clip["end"],
+                    "duration": clip["duration"],
+                    "score": clip["score"],
+                    "title": clip["title"],
+                    "description": clip["description"],
+                    "patterns": clip["patterns"],
+                    "recommendations": clip["recommendations"],
+                    "analysis": {
+                        "score": clip["score"],
+                        "keyword_count": len(clip["patterns"]),
+                        "matched_keywords": clip["patterns"],
+                        "has_hook": "Hook" in clip["patterns"],
+                        "has_cta": "Cta" in clip["patterns"]
+                    }
+                })
+        
+        print(f"[INFO] Processamento concluído. {len(clips_output)} clipes gerados.", file=sys.stderr)
+        
+        return {
             "success": True,
             "url": url,
             "video_path": video_path,
             "transcription": transcription.get("text", ""),
-            "clips": clips,
-            "total_clips": len(clips),
-            "work_dir": work_dir,
+            "clips": clips_output,
+            "total_clips": len(clips_output),
+            "work_dir": str(self.work_dir)
         }
-        
-        logger.info(f"Processamento concluído com sucesso: {len(clips)} clipes gerados")
-        return result
-    
-    except Exception as e:
-        logger.error(f"Erro no processamento: {e}")
-        return {
-            "success": False,
-            "error": str(e),
-            "work_dir": work_dir,
-        }
-    
-    finally:
-        # Limpar arquivos temporários se necessário
-        if cleanup_on_exit and os.path.exists(work_dir):
-            logger.info(f"Limpando diretório temporário: {work_dir}")
-            shutil.rmtree(work_dir, ignore_errors=True)
 
 
 def main():
-    """Interface de linha de comando para o serviço."""
-    parser = argparse.ArgumentParser(
-        description="Processador de vídeos com Whisper e FFmpeg"
-    )
-    parser.add_argument("--url", required=True, help="URL do vídeo (YouTube, etc)")
-    parser.add_argument("--num-clips", type=int, default=5, help="Número de clipes")
-    parser.add_argument("--clip-length", type=int, default=60, help="Duração de cada clipe (s)")
+    parser = argparse.ArgumentParser(description="Processar vídeos com Whisper e FFmpeg")
+    parser.add_argument("--url", required=True, help="URL do vídeo")
+    parser.add_argument("--num-clips", type=int, default=5, help="Número de clipes a gerar")
+    parser.add_argument("--clip-length", type=int, default=60, help="Duração de cada clipe em segundos")
     parser.add_argument("--model-size", default="base", help="Tamanho do modelo Whisper")
     parser.add_argument("--work-dir", help="Diretório de trabalho")
     parser.add_argument("--json", action="store_true", help="Saída em JSON")
     
     args = parser.parse_args()
     
-    result = process_video(
-        url=args.url,
+    processor = VideoProcessor(args.work_dir)
+    result = processor.process(
+        args.url,
         num_clips=args.num_clips,
         clip_length=args.clip_length,
-        model_size=args.model_size,
-        work_dir=args.work_dir,
+        model_size=args.model_size
     )
     
     if args.json:
-        # Saída em JSON para integração com Node.js
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        print(json.dumps(result))
     else:
-        # Saída legível
-        if result["success"]:
-            print(f"\n✓ Processamento concluído com sucesso!")
-            print(f"  Clipes gerados: {result['total_clips']}")
-            for i, clip in enumerate(result["clips"]):
-                print(f"  - {clip['file']} (score: {clip['score']})")
-        else:
-            print(f"\n✗ Erro: {result['error']}")
-            sys.exit(1)
+        print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

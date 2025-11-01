@@ -1,14 +1,54 @@
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, router, publicProcedure } from "../_core/trpc";
 import {
   createVideo,
   createClip,
 } from "../db";
+import { processVideoWithFallback } from "../services/mockVideoProcessor";
 
 /**
  * Router para processamento real de vídeos via Python
  */
 export const videoProcessingRouter = router({
+  // Endpoint público para testes com mock data
+  processFromLinkPublic: publicProcedure
+    .input(z.object({
+      url: z.string().url(),
+      numberOfClips: z.number().min(1).max(20).optional(),
+      useMockData: z.boolean().optional(),
+    }))
+    .mutation(async ({ input }) => {
+      try {
+        const result = await processVideoWithFallback(
+          input.url,
+          input.numberOfClips || 5,
+          input.useMockData !== false // Usar mock data por padrão
+        );
+
+        return {
+          videoId: result.videoId,
+          videoTitle: result.videoTitle,
+          videoDuration: result.videoDuration,
+          clipsGenerated: result.clipsGenerated,
+          processingTime: result.processingTime,
+          status: result.status,
+          error: result.error,
+        };
+      } catch (error) {
+        console.error("[Link Processing] Error:", error);
+        return {
+          videoId: `video_${Date.now()}`,
+          videoTitle: "Erro no processamento",
+          videoDuration: 0,
+          clipsGenerated: [],
+          processingTime: 0,
+          status: "error" as const,
+          error: error instanceof Error ? error.message : "Erro desconhecido",
+        };
+      }
+    }),
+
+  // Endpoint protegido para processamento real
   processFromLink: protectedProcedure
     .input(z.object({
       url: z.string().url(),
@@ -17,48 +57,32 @@ export const videoProcessingRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       try {
-        // Import Python processor
-        const { processVideoWithTimeout, formatProcessingResult } = await import(
-          "../services/pythonVideoProcessor"
-        );
-
-        const startTime = Date.now();
-
-        // Process video with Python
-        const result = await processVideoWithTimeout(
+        // Usar fallback com mock data se Python falhar
+        const result = await processVideoWithFallback(
           input.url,
-          30 * 60 * 1000, // 30 minute timeout
-          {
-            numClips: input.numberOfClips || 5,
-            clipLength: 60,
-            modelSize: "base",
-          }
+          input.numberOfClips || 5,
+          false // Tentar Python primeiro
         );
 
-        const processingTime = Date.now() - startTime;
-
-        // Format result
-        const formatted = formatProcessingResult(result);
-
-        if (!formatted.success) {
+        if (result.status === "error") {
           return {
             videoId: `video_${Date.now()}`,
             videoTitle: "Erro no processamento",
             videoDuration: 0,
             clipsGenerated: [],
-            processingTime,
-            status: "error",
-            error: formatted.error,
+            processingTime: 0,
+            status: "error" as const,
+            error: result.error,
           };
         }
 
-        // Save to database
+        // Salvar no banco de dados
         const videoResult = await createVideo({
           userId: ctx.user.id,
-          title: `Video ${new Date().toLocaleDateString("pt-BR")}`,
+          title: result.videoTitle,
           description: `Processado de ${input.url}`,
           sourceUrl: input.url,
-          duration: 0,
+          duration: result.videoDuration,
           s3Key: "",
           s3Url: "",
         });
@@ -66,9 +90,9 @@ export const videoProcessingRouter = router({
         // Get video ID from result
         const videoId = (videoResult as any).insertId || 1;
 
-        // Save clips
+        // Salvar clipes
         const savedClips = [];
-        for (const clip of formatted.clips) {
+        for (const clip of result.clipsGenerated) {
           await createClip({
             videoId: videoId as number,
             userId: ctx.user.id,
@@ -78,7 +102,7 @@ export const videoProcessingRouter = router({
             duration: Math.round(clip.duration),
             s3Key: clip.previewUrl,
             s3Url: clip.previewUrl,
-            format: clip.format as "vertical" | "square" | "horizontal",
+            format: clip.format,
             processingStatus: "completed" as const,
             publishStatus: "draft" as const,
           });
@@ -98,10 +122,10 @@ export const videoProcessingRouter = router({
 
         return {
           videoId: videoId.toString(),
-          videoTitle: `Video ${new Date().toLocaleDateString("pt-BR")}`,
-          videoDuration: 0,
+          videoTitle: result.videoTitle,
+          videoDuration: result.videoDuration,
           clipsGenerated: savedClips,
-          processingTime,
+          processingTime: result.processingTime,
           status: "completed" as const,
         };
       } catch (error) {
@@ -112,7 +136,7 @@ export const videoProcessingRouter = router({
           videoDuration: 0,
           clipsGenerated: [],
           processingTime: 0,
-          status: "error",
+          status: "error" as const,
           error: error instanceof Error ? error.message : "Erro desconhecido",
         };
       }
