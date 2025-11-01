@@ -25,6 +25,7 @@ import {
   getUserById,
 } from "./db";
 import { storagePut } from "./storage";
+import { videoProcessingRouter } from "./routers/videoProcessingRouter";
 
 export const appRouter = router({
   system: systemRouter,
@@ -308,6 +309,9 @@ export const appRouter = router({
         };
       }),
   }),
+
+  // Real video processing
+  videoProcessing: videoProcessingRouter,
 
   // Link-based video processing (no upload needed)
   linkProcessing: router({

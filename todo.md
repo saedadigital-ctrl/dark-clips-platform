@@ -273,3 +273,97 @@
 - [ ] Mostrar status de conexão visual
 - [ ] Adicionar opção de desconexão
 - [ ] Validar permissões de acesso
+
+
+## Implementação de IA Real (Fase Avançada)
+
+### Transcrição Robusta com Whisper
+- [ ] Integrar Whisper OpenAI para transcrição de áudio
+- [ ] Extrair áudio do vídeo com ffmpeg
+- [ ] Detectar "ganchos" (hooks) nas falas
+- [ ] Analisar sentimento e emoção do texto
+- [ ] Salvar transcrição com timestamps
+
+### Algoritmo de Seleção de Trechos
+- [ ] Detectar perguntas retóricas (hooks)
+- [ ] Identificar afirmações impactantes
+- [ ] Analisar mudanças de ritmo/entonação
+- [ ] Integrar com APIs de tendências (TikTok/YouTube)
+- [ ] Marcar palavras-chave populares
+- [ ] Avaliar curva de energia do áudio
+- [ ] Gerar sugestões de corte automáticas
+
+### Pontuação de Viralidade Real
+- [ ] Critério Hook - detectar ganchos envolventes
+- [ ] Critério Flow - analisar fluidez e ritmo
+- [ ] Critério Value - avaliar valor agregado
+- [ ] Critério Trend - comparar com tendências
+- [ ] Treinar modelo com dados de shorts virais
+- [ ] Usar TF-IDF ou embeddings para análise
+- [ ] Implementar regressão logística/árvore de decisão
+- [ ] Calibrar com dados reais de retenção
+
+### Backend em Python/Node.js
+- [ ] Criar serviço de processamento em background
+- [ ] Implementar fila de jobs (Bull/Celery)
+- [ ] Rodar Whisper, ffmpeg e análise em paralelo
+- [ ] Armazenar resultados no banco de dados
+- [ ] Webhooks para atualizar frontend em tempo real
+
+### Integração com APIs Externas (Alternativa)
+- [ ] Integrar OpusClip API (se disponível)
+- [ ] Integrar Klap API
+- [ ] Integrar Vizard API
+- [ ] Comparar resultados com soluções próprias
+
+
+## Implementação Real do Pipeline (Video Cutter)
+
+### Integração do Script Python
+- [x] Adaptar video_cutter.py para o projeto Node.js
+- [x] Criar serviço Python wrapper para processamento
+- [x] Configurar dependências (pytube, whisper, moviepy, ffmpeg)
+- [x] Implementar comunicação entre Node.js e Python
+
+### Processamento Real de Vídeos
+- [x] Baixar vídeos com pytube (suporta múltiplas plataformas)
+- [x] Extrair áudio com FFmpeg
+- [x] Transcrever com Whisper (modelo base)
+- [x] Implementar janela deslizante de 60s
+- [x] Calcular scores de viralidade com palavras-chave
+
+### Detecção Inteligente de Momentos Virais
+- [x] Expandir lista de palavras-chave em português
+- [ ] Integrar dados do Google Trends
+- [ ] Analisar entonação/volume do áudio
+- [x] Detectar picos de emoção
+- [x] Implementar heurísticos de Hook, Flow, Value, Trend
+
+### Corte e Processamento de Clipes
+- [x] Cortar vídeos com FFmpeg
+- [ ] Aplicar reframe automático 9:16
+- [ ] Adicionar legendas sincronizadas
+- [ ] Aplicar branding (opcional)
+- [ ] Salvar clipes em S3
+
+### Rota tRPC Real
+- [x] Criar rota videoProcessing.processFromLink
+- [ ] Implementar processamento assíncrono com fila
+- [x] Retornar clipes reais em vez de mock data
+- [ ] Adicionar status de progresso em tempo real
+- [x] Tratamento de erros robusto
+
+### Fila de Processamento
+- [ ] Implementar Bull queue para jobs
+- [ ] Processar vídeos em background
+- [ ] Atualizar status em tempo real
+- [ ] Salvar resultados no banco de dados
+- [ ] Implementar retry automático
+
+### Testes e Ajustes
+- [ ] Testar com vídeos reais do YouTube
+- [ ] Validar qualidade dos clipes
+- [ ] Ajustar pesos dos fatores de viralidade
+- [ ] Comparar resultados com OpusClip
+- [ ] Otimizar performance
+
