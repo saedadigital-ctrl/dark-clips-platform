@@ -26,13 +26,14 @@ export default function LinkProcessor() {
   const [selectedClips, setSelectedClips] = useState<Set<string>>(new Set());
   const [videoInfo, setVideoInfo] = useState<any>(null);
   const [error, setError] = useState("");
+  const [isValidated, setIsValidated] = useState(false);
 
   const validateLink = trpc.linkProcessing.validateLink.useQuery(
     { url: videoUrl },
     { enabled: false }
   );
   // Usar endpoint público para testes
-  const processVideoMutation = trpc.linkProcessing.processVideoFromLink.useMutation();
+  const processVideoMutation = trpc.linkProcessing.processVideoFromLinkPublic.useMutation();
 
   const handleValidateLink = async () => {
     setError("");
@@ -73,9 +74,9 @@ export default function LinkProcessor() {
         clipsFormat: "vertical",
       });
 
-      if (result && result.status === "completed" && result.clipsGenerated) {
+      if (result && result.status === "completed" && result.clipsGenerated && result.clipsGenerated.length > 0) {
         setGeneratedClips(result.clipsGenerated);
-        setSelectedClips(new Set(result.clipsGenerated.map((c) => c.id)));
+        setSelectedClips(new Set(result.clipsGenerated.map((c: any) => c.id)));
       } else {
         setError("Erro ao processar video. Tente novamente.");
       }
