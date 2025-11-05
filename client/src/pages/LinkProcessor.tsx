@@ -33,7 +33,7 @@ export default function LinkProcessor() {
     { enabled: false }
   );
   // Usar endpoint público para testes
-  const processVideoMutation = trpc.linkProcessing.processVideoFromLinkPublic.useMutation();
+  const processVideoMutation = trpc.linkProcessing.processVideoFromLink.useMutation();
 
   const handleValidateLink = async () => {
     setError("");
