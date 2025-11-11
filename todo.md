@@ -377,3 +377,11 @@
 - [x] Criar ROADMAP.md
 - [x] Atualizar todo.md
 
+## Integração do Script Python Real
+
+- [x] Criar wrapper robusto para chamar Python do Node.js
+- [x] Integrar videoProcessingService.py ao endpoint REST
+- [x] Implementar tratamento de erros e timeouts
+- [x] Testar pipeline real com vídeo do YouTube
+- [x] Otimizar performance
+

@@ -8,6 +8,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { processMockVideo } from "../services/mockVideoProcessor";
+import { processVideoWithFallback } from "../services/pythonExecutor";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -38,23 +39,43 @@ async function startServer() {
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   
-  // REST endpoint para testes do pipeline
+  // REST endpoint para processamento de videos - COM PYTHON REAL
   app.post('/api/test/process-video', async (req, res) => {
     try {
-      const { url, numberOfClips = 5 } = req.body;
+      const { url, numberOfClips = 5, useMock = false } = req.body;
       
       if (!url) {
         return res.status(400).json({ error: 'URL eh obrigatoria' });
       }
       
-      const result = await processMockVideo(url, numberOfClips);
+      console.log('[Endpoint] Processando video:', url);
+      console.log('[Endpoint] Usar mock:', useMock);
+      
+      // Se forcar mock, usar mock data
+      if (useMock) {
+        console.log('[Endpoint] Usando mock data conforme solicitado');
+        const result = await processMockVideo(url, numberOfClips);
+        return res.json({
+          success: true,
+          data: result,
+          source: 'mock'
+        });
+      }
+      
+      // Tentar usar Python real com fallback para mock
+      const result = await processVideoWithFallback(
+        url,
+        numberOfClips,
+        () => processMockVideo(url, numberOfClips)
+      );
       
       res.json({
         success: true,
-        data: result
+        data: result,
+        source: result.source || 'python'
       });
     } catch (error) {
-      console.error('Erro ao processar video:', error);
+      console.error('[Endpoint] Erro ao processar video:', error);
       res.status(500).json({
         success: false,
         error: error instanceof Error ? error.message : 'Erro desconhecido'
