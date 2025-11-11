@@ -324,20 +324,18 @@ export async function isRedisAvailable(): Promise<boolean> {
   try {
     const testRedis = new Redis({
       ...redisConfig,
-      retryStrategy: () => null, // Não tentar reconectar
-      enableReadyCheck: false,
-      enableOfflineQueue: false,
-      connectTimeout: 1000, // Timeout rápido
+      retryStrategy: () => null,
+      lazyConnect: true,
+      connectTimeout: 3000,
     });
     
-    const result = await Promise.race([
-      testRedis.ping(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1000))
-    ]);
+    await testRedis.connect();
+    const result = await testRedis.ping();
+    await testRedis.quit();
     
-    testRedis.disconnect();
     return result === 'PONG';
-  } catch {
+  } catch (error) {
+    console.error('[Redis] Erro ao verificar disponibilidade:', error);
     return false;
   }
 }

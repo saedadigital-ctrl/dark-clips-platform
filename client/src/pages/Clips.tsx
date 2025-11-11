@@ -4,15 +4,92 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { Link, Loader2, Download, Share2, Edit, Play } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { toast } from "sonner";
 
 export default function Clips() {
   const [videoLink, setVideoLink] = useState("");
   const [linkProcessing, setLinkProcessing] = useState(false);
+  const [processingProgress, setProcessingProgress] = useState(0);
+  const [currentJobId, setCurrentJobId] = useState<string | null>(null);
   const [generatedClips, setGeneratedClips] = useState<any[]>([]);
   const processVideoMutation = trpc.linkProcessing.processVideoFromLink.useMutation();
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Limpar polling quando componente desmontar
+  useEffect(() => {
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, []);
+
+  // Polling de status do job
+  const startPolling = async (jobId: string) => {
+    setCurrentJobId(jobId);
+    
+    const checkStatus = async () => {
+      try {
+        // Usar fetch direto para polling
+        const response = await fetch(`/api/trpc/linkProcessing.getJobStatus?input=${encodeURIComponent(JSON.stringify({ jobId }))}`, {
+          credentials: 'include',
+        });
+        const data = await response.json();
+        const status = data.result?.data;
+        
+        if (!status.found) {
+          console.error('Job não encontrado:', jobId);
+          stopPolling();
+          toast.error("Job não encontrado");
+          setLinkProcessing(false);
+          return;
+        }
+        
+        setProcessingProgress(status.progress || 0);
+        
+        if (status.status === 'completed' && status.result) {
+          stopPolling();
+          setLinkProcessing(false);
+          
+          toast.success(`Processamento concluído!`, {
+            description: `${status.result.clipsGenerated?.length || 0} clipes gerados`,
+          });
+          
+          setGeneratedClips(status.result.clipsGenerated || []);
+          setVideoLink("");
+          setCurrentJobId(null);
+          setProcessingProgress(0);
+        } else if (status.status === 'failed') {
+          stopPolling();
+          setLinkProcessing(false);
+          
+          toast.error("Erro no processamento", {
+            description: status.error || "Tente novamente",
+          });
+          
+          setCurrentJobId(null);
+          setProcessingProgress(0);
+        }
+      } catch (error) {
+        console.error('Erro ao verificar status:', error);
+      }
+    };
+    
+    // Verificar imediatamente
+    await checkStatus();
+    
+    // Polling a cada 3 segundos
+    pollingIntervalRef.current = setInterval(checkStatus, 3000);
+  };
+  
+  const stopPolling = () => {
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+      pollingIntervalRef.current = null;
+    }
+  };
 
   const handleProcessLink = async () => {
     if (!videoLink.trim()) {
@@ -21,6 +98,8 @@ export default function Clips() {
     }
     
     setLinkProcessing(true);
+    setProcessingProgress(0);
+    
     try {
       const result = await processVideoMutation.mutateAsync({
         url: videoLink,
@@ -28,18 +107,28 @@ export default function Clips() {
         clipsFormat: "vertical",
       });
       
-      toast.success(`Processamento concluído!`, {
-        description: `${result.clipsGenerated.length} clipes gerados em ${result.processingTime.toFixed(1)}s`,
-      });
-      
-      setGeneratedClips(result.clipsGenerated);
-      setVideoLink("");
+      // Se retornou jobId, iniciar polling
+      if ('jobId' in result && result.jobId) {
+        toast.info("Vídeo adicionado à fila", {
+          description: "Processamento iniciado em background",
+        });
+        
+        await startPolling(result.jobId);
+      } else if ('clipsGenerated' in result) {
+        // Processamento síncrono (fallback)
+        toast.success(`Processamento concluído!`, {
+          description: `${result.clipsGenerated.length} clipes gerados`,
+        });
+        
+        setGeneratedClips(result.clipsGenerated);
+        setVideoLink("");
+        setLinkProcessing(false);
+      }
     } catch (error) {
       console.error("Erro ao processar link:", error);
       toast.error("Erro ao processar vídeo", {
         description: error instanceof Error ? error.message : "Tente novamente",
       });
-    } finally {
       setLinkProcessing(false);
     }
   };
@@ -97,7 +186,7 @@ export default function Clips() {
                 {linkProcessing ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Processando...
+                    Processando... {processingProgress}%
                   </>
                 ) : (
                   <>
@@ -107,6 +196,20 @@ export default function Clips() {
                 )}
               </Button>
             </div>
+            {linkProcessing && processingProgress > 0 && (
+              <div className="mt-3">
+                <div className="flex items-center justify-between text-sm mb-1">
+                  <span className="text-muted-foreground">Progresso</span>
+                  <span className="font-medium">{processingProgress}%</span>
+                </div>
+                <div className="w-full h-2 bg-secondary rounded-full overflow-hidden">
+                  <div 
+                    className="h-full bg-primary transition-all duration-500 ease-out"
+                    style={{ width: `${processingProgress}%` }}
+                  />
+                </div>
+              </div>
+            )}
             <p className="text-xs text-muted-foreground mt-2">
               O sistema irá baixar, transcrever e gerar 5 clipes em formato vertical (9:16)
             </p>

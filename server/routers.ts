@@ -363,7 +363,7 @@ export const appRouter = router({
         }
       }),
 
-    // Endpoint protegido - USA PROCESSAMENTO REAL
+    // Endpoint protegido - USA FILA ASSÍNCRONA
     processVideoFromLink: protectedProcedure
       .input(z.object({
         url: z.string().url(),
@@ -372,25 +372,56 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         try {
-          console.log('[linkProcessing] Iniciando processamento REAL com Python');
+          console.log('\n=== ENFILEIRANDO VÍDEO PARA PROCESSAMENTO ===');
+          console.log('[linkProcessing] URL:', input.url);
+          console.log('[linkProcessing] Num clips:', input.numberOfClips || 5);
+          console.log('[linkProcessing] User:', ctx.user.email);
           
-          // Tenta processar com Python, fallback para mock se falhar
-          const result = await processVideoWithFallback(
+          // Importar função de enfileiramento
+          const { enqueueVideoProcessing, isRedisAvailable } = await import('./services/videoProcessingQueue');
+          
+          // Verificar se Redis está disponível
+          const redisAvailable = await isRedisAvailable();
+          
+          if (!redisAvailable) {
+            console.log('[linkProcessing] ⚠️  Redis não disponível, usando processamento síncrono');
+            
+            // Fallback para processamento síncrono
+            const startTime = Date.now();
+            const result = await processVideoWithFallback(
+              input.url,
+              input.numberOfClips || 5,
+              async () => processMockVideo(input.url, input.numberOfClips || 5)
+            );
+            
+            const endTime = Date.now();
+            console.log('[linkProcessing] ✅ Processamento síncrono concluído em', (endTime - startTime) / 1000, 'segundos');
+            
+            return {
+              videoId: result.videoId,
+              videoTitle: result.videoTitle,
+              videoDuration: result.videoDuration,
+              clipsGenerated: result.clipsGenerated,
+              processingTime: result.processingTime,
+              status: "completed" as const,
+            };
+          }
+          
+          // Enfileirar vídeo para processamento assíncrono
+          const jobId = await enqueueVideoProcessing(
             input.url,
             input.numberOfClips || 5,
-            async () => {
-              console.log('[linkProcessing] Fallback: usando mock data');
-              return processMockVideo(input.url, input.numberOfClips || 5);
-            }
+            ctx.user.id.toString()
           );
           
+          console.log('[linkProcessing] ✅ Vídeo enfileirado com sucesso');
+          console.log('[linkProcessing] Job ID:', jobId);
+          console.log('=== FIM DO ENFILEIRAMENTO ===\n');
+          
           return {
-            videoId: result.videoId,
-            videoTitle: result.videoTitle,
-            videoDuration: result.videoDuration,
-            clipsGenerated: result.clipsGenerated,
-            processingTime: result.processingTime,
-            status: "completed" as const,
+            jobId,
+            status: "processing" as const,
+            message: "Vídeo adicionado à fila de processamento",
           };
         } catch (error) {
           console.error("[linkProcessing] Error:", error);
@@ -410,6 +441,41 @@ export const appRouter = router({
           thumbnail: "https://example.com/thumb.jpg",
           estimatedProcessingTime: 60,
         };
+      }),
+
+    // Obter status de um job de processamento
+    getJobStatus: protectedProcedure
+      .input(z.object({
+        jobId: z.string(),
+      }))
+      .query(async ({ input }) => {
+        try {
+          const { getJobStatus } = await import('./services/videoProcessingQueue');
+          const job = await getJobStatus(input.jobId);
+          
+          if (!job) {
+            return {
+              found: false,
+              error: "Job não encontrado",
+            };
+          }
+          
+          return {
+            found: true,
+            jobId: job.id || input.jobId,
+            status: job.status,
+            progress: job.progress,
+            videoUrl: job.videoUrl,
+            result: job.result,
+            error: job.error,
+          };
+        } catch (error) {
+          console.error('[getJobStatus] Error:', error);
+          return {
+            found: false,
+            error: error instanceof Error ? error.message : "Erro desconhecido",
+          };
+        }
       }),
   }),
 
