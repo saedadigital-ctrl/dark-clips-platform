@@ -1,0 +1,32 @@
+    def _generate_fallback_clips(self, segments: List[Dict], num_clips: int, clip_length: int, total_duration: float) -> List[Dict[str, Any]]:
+        """Gerar clipes dividindo o vídeo em partes iguais (fallback)"""
+        clips = []
+        
+        # Ajustar número de clipes se vídeo for muito curto
+        max_possible_clips = max(1, int(total_duration / clip_length))
+        actual_num_clips = min(num_clips, max_possible_clips)
+        
+        # Dividir vídeo em partes iguais
+        clip_duration = total_duration / actual_num_clips
+        
+        for i in range(actual_num_clips):
+            start = i * clip_duration
+            end = min((i + 1) * clip_duration, total_duration)
+            
+            # Encontrar segmentos dentro desta janela
+            window_segments = [s for s in segments if s.get("start", 0) >= start and s.get("end", 0) <= end]
+            clip_text = " ".join(s.get("text", "") for s in window_segments)
+            
+            clips.append({
+                "id": f"clip_{i+1}",
+                "start": round(start, 2),
+                "end": round(end, 2),
+                "duration": round(end - start, 2),
+                "score": 50.0,  # Score médio para clipes gerados automaticamente
+                "title": f"Clipe {i+1}",
+                "description": clip_text[:100] + "..." if len(clip_text) > 100 else clip_text,
+                "patterns": self._extract_patterns(clip_text),
+                "recommendations": ["Clipe gerado automaticamente", "Considere revisar e ajustar"]
+            })
+        
+        return clips

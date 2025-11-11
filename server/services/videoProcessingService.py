@@ -127,6 +127,14 @@ class VideoProcessor:
         if not segments:
             return clips
         
+        # Calcular duração total do vídeo
+        total_duration = segments[-1].get("end", 0) if segments else 0
+        
+        # Ajustar clip_length se vídeo for muito curto
+        if total_duration > 0 and total_duration < clip_length:
+            clip_length = max(10, int(total_duration * 0.8))  # 80% da duração ou mínimo 10s
+            print(f"[INFO] Vídeo curto ({total_duration}s), ajustando clip_length para {clip_length}s", file=sys.stderr)
+        
         # Calcular scores para cada segmento
         segment_scores = []
         for segment in segments:
@@ -136,6 +144,10 @@ class VideoProcessor:
             
             # Calcular score baseado em palavras-chave
             score = self._calculate_viral_score(text)
+            
+            # Se não encontrou palavras-chave, dar score base de 30
+            if score == 0:
+                score = 30.0
             
             segment_scores.append({
                 "start": start,
@@ -147,6 +159,11 @@ class VideoProcessor:
         
         # Usar janela deslizante para encontrar melhores trechos
         best_clips = self._sliding_window_selection(segment_scores, num_clips, clip_length)
+        
+        # Se não encontrou clipes suficientes, dividir vídeo em partes iguais
+        if len(best_clips) < num_clips and total_duration > 0:
+            print(f"[INFO] Apenas {len(best_clips)} clipes detectados, gerando clipes adicionais por divisão", file=sys.stderr)
+            best_clips = self._generate_fallback_clips(segments, num_clips, clip_length, total_duration)
         
         return best_clips
     
@@ -216,6 +233,39 @@ class VideoProcessor:
                 "description": clip_text[:100] + "..." if len(clip_text) > 100 else clip_text,
                 "patterns": self._extract_patterns(clip_text),
                 "recommendations": self._get_recommendations(window["score"])
+            })
+        
+        return clips
+    
+    def _generate_fallback_clips(self, segments: List[Dict], num_clips: int, clip_length: int, total_duration: float) -> List[Dict[str, Any]]:
+        """Gerar clipes dividindo o vídeo em partes iguais (fallback)"""
+        clips = []
+        
+        # Ajustar número de clipes se vídeo for muito curto
+        max_possible_clips = max(1, int(total_duration / clip_length))
+        actual_num_clips = min(num_clips, max_possible_clips)
+        
+        # Dividir vídeo em partes iguais
+        clip_duration = total_duration / actual_num_clips
+        
+        for i in range(actual_num_clips):
+            start = i * clip_duration
+            end = min((i + 1) * clip_duration, total_duration)
+            
+            # Encontrar segmentos dentro desta janela
+            window_segments = [s for s in segments if s.get("start", 0) >= start and s.get("end", 0) <= end]
+            clip_text = " ".join(s.get("text", "") for s in window_segments)
+            
+            clips.append({
+                "id": f"clip_{i+1}",
+                "start": round(start, 2),
+                "end": round(end, 2),
+                "duration": round(end - start, 2),
+                "score": 50.0,  # Score médio para clipes gerados automaticamente
+                "title": f"Clipe {i+1}",
+                "description": clip_text[:100] + "..." if len(clip_text) > 100 else clip_text,
+                "patterns": self._extract_patterns(clip_text),
+                "recommendations": ["Clipe gerado automaticamente", "Considere revisar e ajustar"]
             })
         
         return clips
