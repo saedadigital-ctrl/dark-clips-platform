@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import Home from "./pages/Home";
 import LinkProcessor from "./pages/LinkProcessor";
+import Clips from "./pages/Clips";
 import ClipAnalysis from "./pages/ClipAnalysis";
 import RumbleExample from "./pages/RumbleExample";
 import Webhooks from "@/pages/Webhooks";
@@ -15,7 +16,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/clips" component={LinkProcessor} />
+      <Route path="/clips" component={Clips} />
       <Route path="/analysis" component={ClipAnalysis} />
       <Route path="/webhooks" component={Webhooks} />
       <Route path="/webhook-logs" component={WebhookLogs} />

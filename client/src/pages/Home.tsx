@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { trpc } from "@/lib/trpc";
 import { getLoginUrl, APP_LOGO, APP_TITLE } from "@/const";
 import { Upload, BarChart3, Settings, LogOut, Loader2, Link } from "lucide-react";
+import { toast } from "sonner";
 import { useState } from "react";
 import DashboardLayout from "@/components/DashboardLayout";
 import { Input } from "@/components/ui/input";
@@ -158,14 +159,23 @@ function VideoManagement() {
     if (!videoLink.trim()) return;
     setLinkProcessing(true);
     try {
-      await processVideoMutation.mutateAsync({
+      const result = await processVideoMutation.mutateAsync({
         url: videoLink,
         numberOfClips: 5,
         clipsFormat: "vertical",
       });
+      
+      toast.success(`Processamento concluído!`, {
+        description: `${result.clipsGenerated.length} clipes gerados em ${result.processingTime.toFixed(1)}s`,
+      });
+      
+      console.log("Resultado do processamento:", result);
       setVideoLink("");
     } catch (error) {
       console.error("Erro ao processar link:", error);
+      toast.error("Erro ao processar vídeo", {
+        description: error instanceof Error ? error.message : "Tente novamente",
+      });
     } finally {
       setLinkProcessing(false);
     }
