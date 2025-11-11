@@ -130,10 +130,15 @@ export async function processVideoWithPython(
     videoUrl,
     '--num-clips',
     numberOfClips.toString(),
+    '--model-size',
+    'tiny', // Modelo mais rápido para testes
+    '--clip-length',
+    '30', // Clipes de 30 segundos
+    '--json', // Saída em JSON
   ];
 
   if (outputDir) {
-    args.push('--output-dir', outputDir);
+    args.push('--work-dir', outputDir);
   }
 
   console.log('[Python] Executando:', scriptPath, args);

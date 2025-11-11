@@ -32,6 +32,7 @@ import { webhookRouter } from './routers/webhookRouter';
 import { webhookLogsRouter } from './routers/webhookLogsRouter';
 import { statsRouter } from './routers/statsRouter';
 import { processMockVideo } from "./services/mockVideoProcessor";
+import { processVideoWithFallback } from "./services/pythonExecutor";
 
 export const appRouter = router({
   system: systemRouter,
@@ -362,7 +363,7 @@ export const appRouter = router({
         }
       }),
 
-    // Endpoint protegido
+    // Endpoint protegido - USA PROCESSAMENTO REAL
     processVideoFromLink: protectedProcedure
       .input(z.object({
         url: z.string().url(),
@@ -371,7 +372,17 @@ export const appRouter = router({
       }))
       .mutation(async ({ ctx, input }) => {
         try {
-          const result = await processMockVideo(input.url, input.numberOfClips || 5);
+          console.log('[linkProcessing] Iniciando processamento REAL com Python');
+          
+          // Tenta processar com Python, fallback para mock se falhar
+          const result = await processVideoWithFallback(
+            input.url,
+            input.numberOfClips || 5,
+            async () => {
+              console.log('[linkProcessing] Fallback: usando mock data');
+              return processMockVideo(input.url, input.numberOfClips || 5);
+            }
+          );
           
           return {
             videoId: result.videoId,
@@ -383,14 +394,7 @@ export const appRouter = router({
           };
         } catch (error) {
           console.error("[linkProcessing] Error:", error);
-          return {
-            videoId: `video_${Date.now()}`,
-            videoTitle: "Erro no processamento",
-            videoDuration: 0,
-            clipsGenerated: [],
-            processingTime: 0,
-            status: "completed" as const,
-          };
+          throw new Error("Erro ao processar vídeo: " + (error instanceof Error ? error.message : "Erro desconhecido"));
         }
       }),
 
