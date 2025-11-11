@@ -67,7 +67,7 @@ export default function Home() {
 }
 
 function DashboardStats() {
-  const { data: stats, isLoading } = trpc.dashboard.stats.useQuery();
+  const { data: stats, isLoading } = trpc.stats.overview.useQuery();
 
   if (isLoading) {
     return <div className="text-center py-8"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>;
@@ -88,7 +88,7 @@ function DashboardStats() {
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalVideos}</div>
           <p className="text-xs text-muted-foreground mt-1">
-            {stats.videosProcessing} processando
+            Processados com sucesso
           </p>
         </CardContent>
       </Card>
@@ -102,7 +102,7 @@ function DashboardStats() {
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalClips}</div>
           <p className="text-xs text-muted-foreground mt-1">
-            {stats.clipsPublished} publicados
+            {stats.processing} em processamento
           </p>
         </CardContent>
       </Card>
@@ -110,13 +110,13 @@ function DashboardStats() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
-            Processamento
+            Taxa de Sucesso
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">Ilimitado</div>
+          <div className="text-2xl font-bold">{stats.successRate}%</div>
           <p className="text-xs text-muted-foreground mt-1">
-            Sem restrições de tempo
+            Clipes completados
           </p>
         </CardContent>
       </Card>

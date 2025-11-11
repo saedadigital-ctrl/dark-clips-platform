@@ -30,12 +30,14 @@ import { queueRouter } from "./routers/queueRouter";
 import { videoQueueRouter } from "./routers/videoQueueRouter";
 import { webhookRouter } from './routers/webhookRouter';
 import { webhookLogsRouter } from './routers/webhookLogsRouter';
+import { statsRouter } from './routers/statsRouter';
 import { processMockVideo } from "./services/mockVideoProcessor";
 
 export const appRouter = router({
   system: systemRouter,
   webhook: webhookRouter,
   webhookLogs: webhookLogsRouter,
+  stats: statsRouter,
   
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

@@ -480,3 +480,26 @@
 - [x] Corrigir erro "Cannot find module 'bull'"
 - [x] Remover ou substituir BullAdapter por BullMQAdapter
 - [x] Testar servidor após correção
+
+
+## Dashboard Funcional com Estatísticas Reais
+
+- [ ] Criar rotas tRPC para estatísticas (total vídeos, clipes, taxa sucesso)
+- [ ] Conectar home page às estatísticas reais do banco
+- [ ] Adicionar gráficos de progresso e tendências
+
+## Navegação Entre Páginas
+
+- [ ] Criar componente de navegação persistente (sidebar ou top nav)
+- [ ] Adicionar links para todas as páginas principais
+- [ ] Implementar indicador de página ativa
+- [ ] Adicionar ícones e labels descritivos
+
+## Sistema de Planos Premium com Stripe
+
+- [ ] Criar tabela subscriptions no Supabase
+- [ ] Pesquisar e configurar Stripe API
+- [ ] Implementar checkout de pagamento
+- [ ] Criar webhook para confirmar pagamentos
+- [ ] Implementar lógica de limitação por plano (Free vs Premium)
+- [ ] Adicionar página de upgrade de plano
