@@ -27,6 +27,7 @@ import {
 import { storagePut } from "./storage";
 import { videoProcessingRouter } from "./routers/videoProcessingRouter";
 import { queueRouter } from "./routers/queueRouter";
+import { videoQueueRouter } from "./routers/videoQueueRouter";
 import { processMockVideo } from "./services/mockVideoProcessor";
 
 export const appRouter = router({
@@ -317,6 +318,9 @@ export const appRouter = router({
 
   // Processing queue management
   queue: queueRouter,
+  
+  // Video queue management (BullMQ)
+  videoQueue: videoQueueRouter,
 
   // Link-based video processing (no upload needed)
   linkProcessing: router({

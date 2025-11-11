@@ -385,3 +385,13 @@
 - [x] Testar pipeline real com vídeo do YouTube
 - [x] Otimizar performance
 
+
+
+## Fila de Processamento Assíncrona com BullMQ
+
+- [x] Instalar BullMQ e Redis
+- [x] Criar serviço de fila de processamento
+- [x] Implementar worker para processar jobs
+- [x] Criar rotas tRPC para gerenciar fila
+- [ ] Testar pipeline assíncrono completo
+- [x] Documentar configuração e uso
