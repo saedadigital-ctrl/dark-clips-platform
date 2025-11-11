@@ -322,10 +322,21 @@ export async function closeQueue(): Promise<void> {
  */
 export async function isRedisAvailable(): Promise<boolean> {
   try {
-    const testRedis = new Redis(redisConfig);
-    await testRedis.ping();
-    await testRedis.quit();
-    return true;
+    const testRedis = new Redis({
+      ...redisConfig,
+      retryStrategy: () => null, // Não tentar reconectar
+      enableReadyCheck: false,
+      enableOfflineQueue: false,
+      connectTimeout: 1000, // Timeout rápido
+    });
+    
+    const result = await Promise.race([
+      testRedis.ping(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1000))
+    ]);
+    
+    testRedis.disconnect();
+    return result === 'PONG';
   } catch {
     return false;
   }
