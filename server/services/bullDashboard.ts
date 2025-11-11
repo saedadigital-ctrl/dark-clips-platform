@@ -1,7 +1,7 @@
 import { Express } from 'express';
 import { ExpressAdapter } from '@bull-board/express';
 import { createBullBoard } from '@bull-board/api';
-import { BullAdapter } from '@bull-board/api/bullAdapter';
+import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import type { Queue } from 'bullmq';
 import { adminAuthMiddleware } from '../_core/adminAuthMiddleware';
 
@@ -20,7 +20,7 @@ export function setupBullDashboard(app: Express, videoQueue: Queue | null): void
 
     // Criar Bull Board
     createBullBoard({
-      queues: [new BullAdapter(videoQueue)],
+      queues: [new BullMQAdapter(videoQueue)],
       serverAdapter,
       options: {
         uiConfig: {

@@ -473,3 +473,10 @@
 - [ ] Criar componentes de gráficos
 - [ ] Implementar dashboard de analytics
 - [ ] Adicionar filtros por período
+
+
+## Correção de Erro Bull Dashboard
+
+- [x] Corrigir erro "Cannot find module 'bull'"
+- [x] Remover ou substituir BullAdapter por BullMQAdapter
+- [x] Testar servidor após correção
