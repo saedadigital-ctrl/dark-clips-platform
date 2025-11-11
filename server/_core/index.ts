@@ -10,6 +10,7 @@ import { serveStatic, setupVite } from "./vite";
 import { processMockVideo } from "../services/mockVideoProcessor";
 import { processVideoWithFallback } from "../services/pythonExecutor";
 import { setupQueue } from "../initQueue";
+import { setupBullDashboard } from "../services/bullDashboard";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -86,6 +87,9 @@ async function startServer() {
       });
     }
   });
+  
+  // Setup Bull Dashboard com proteção de admin
+  setupBullDashboard(app, null);
   
   // tRPC API
   app.use(

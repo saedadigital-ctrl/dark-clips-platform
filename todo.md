@@ -439,3 +439,11 @@
 - [x] Adicionar visualização de logs
 - [x] Integrar ao layout da aplicação
 - [ ] Testar fluxo completo
+
+
+## Proteção do Bull Dashboard
+
+- [x] Criar middleware de autenticação para admin
+- [x] Integrar middleware ao Bull Dashboard
+- [x] Testar acesso com usuário admin e não-admin
+- [x] Documentar configuração de acesso

@@ -3,6 +3,7 @@ import { ExpressAdapter } from '@bull-board/express';
 import { createBullBoard } from '@bull-board/api';
 import { BullAdapter } from '@bull-board/api/bullAdapter';
 import type { Queue } from 'bullmq';
+import { adminAuthMiddleware } from '../_core/adminAuthMiddleware';
 
 /**
  * Configurar Bull Dashboard para visualização de fila
@@ -28,8 +29,8 @@ export function setupBullDashboard(app: Express, videoQueue: Queue | null): void
       },
     });
 
-    // Montar dashboard em /admin/queues
-    app.use('/admin/queues', serverAdapter.getRouter());
+    // Montar dashboard em /admin/queues com proteção de admin
+    app.use('/admin/queues', adminAuthMiddleware, serverAdapter.getRouter());
 
     console.log('[Dashboard] Bull Dashboard disponível em /admin/queues');
   } catch (error) {
