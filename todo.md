@@ -417,3 +417,14 @@
 - [x] Documentar configuração para AWS ElastiCache
 - [x] Documentar configuração para Heroku Redis
 - [ ] Testar com Redis real
+
+
+## Integração Supabase
+
+- [x] Configurar projeto Supabase
+- [x] Criar tabelas (webhooks, notifications, processing_jobs)
+- [x] Instalar cliente @supabase/supabase-js
+- [x] Implementar serviço de Supabase
+- [x] Criar rotas tRPC para webhooks
+- [x] Migrar webhookNotifier para Supabase
+- [ ] Testar com dados reais

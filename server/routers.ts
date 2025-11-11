@@ -28,10 +28,12 @@ import { storagePut } from "./storage";
 import { videoProcessingRouter } from "./routers/videoProcessingRouter";
 import { queueRouter } from "./routers/queueRouter";
 import { videoQueueRouter } from "./routers/videoQueueRouter";
+import { webhookRouter } from "./routers/webhookRouter";
 import { processMockVideo } from "./services/mockVideoProcessor";
 
 export const appRouter = router({
   system: systemRouter,
+  webhook: webhookRouter,
   
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
