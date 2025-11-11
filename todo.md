@@ -447,3 +447,29 @@
 - [x] Integrar middleware ao Bull Dashboard
 - [x] Testar acesso com usuário admin e não-admin
 - [x] Documentar configuração de acesso
+
+
+## Visualização de Logs de Webhooks
+
+- [x] Criar tabela webhook_logs no Supabase
+- [x] Implementar rotas tRPC para listar logs
+- [x] Criar componente de visualização de logs
+- [x] Adicionar filtros por status e data
+- [x] Implementar paginação
+
+## Publicação Automática em Redes Sociais
+
+- [ ] Pesquisar APIs do YouTube, TikTok, Instagram
+- [ ] Criar tabela social_accounts no Supabase
+- [ ] Implementar OAuth para conectar contas
+- [ ] Criar interface de conexão de contas
+- [ ] Implementar publicação automática
+- [ ] Adicionar agendamento de publicações
+
+## Página de Analytics
+
+- [ ] Criar tabela analytics no Supabase
+- [ ] Implementar coleta de métricas
+- [ ] Criar componentes de gráficos
+- [ ] Implementar dashboard de analytics
+- [ ] Adicionar filtros por período

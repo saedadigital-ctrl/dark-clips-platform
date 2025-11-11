@@ -8,7 +8,8 @@ import Home from "./pages/Home";
 import LinkProcessor from "./pages/LinkProcessor";
 import ClipAnalysis from "./pages/ClipAnalysis";
 import RumbleExample from "./pages/RumbleExample";
-import Webhooks from "./pages/Webhooks";
+import Webhooks from "@/pages/Webhooks";
+import WebhookLogs from "@/pages/WebhookLogs";
 
 function Router() {
   return (
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/clips" component={LinkProcessor} />
       <Route path="/analysis" component={ClipAnalysis} />
       <Route path="/webhooks" component={Webhooks} />
+      <Route path="/webhook-logs" component={WebhookLogs} />
       <Route path="/rumble-example" component={RumbleExample} />
       <Route path="/404" component={NotFound} />
       {/* Final fallback route */}

@@ -362,6 +362,128 @@ export async function updateProcessingJob(
 }
 
 /**
+ * Criar um log de webhook
+ */
+export async function createWebhookLog(log: {
+  webhookId: string;
+  userId: string;
+  eventType: string;
+  payload: any;
+  responseStatus?: number;
+  responseBody?: string;
+  errorMessage?: string;
+  attemptNumber?: number;
+}): Promise<void> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return;
+  }
+
+  const { error } = await (client as any).from('webhook_logs').insert({
+    webhook_id: log.webhookId,
+    user_id: log.userId,
+    event_type: log.eventType,
+    payload: log.payload,
+    response_status: log.responseStatus,
+    response_body: log.responseBody,
+    error_message: log.errorMessage,
+    attempt_number: log.attemptNumber || 1,
+  });
+
+  if (error) {
+    console.error('[Supabase] Erro ao criar log de webhook:', error);
+    throw error;
+  }
+}
+
+/**
+ * Lista logs de webhooks de um usuário
+ */
+export async function listWebhookLogs(userId: string, filters?: {
+  webhookId?: string;
+  status?: 'success' | 'error';
+  limit?: number;
+  offset?: number;
+}) {
+  const client = getSupabaseClient();
+  if (!client) {
+    return [];
+  }
+
+  let query = (client as any)
+    .from('webhook_logs')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (filters?.webhookId) {
+    query = query.eq('webhook_id', filters.webhookId);
+  }
+
+  if (filters?.status === 'success') {
+    query = query.gte('response_status', 200).lt('response_status', 300);
+  } else if (filters?.status === 'error') {
+    query = query.or('response_status.lt.200,response_status.gte.300');
+  }
+
+  if (filters?.limit) {
+    query = query.limit(filters.limit);
+  }
+
+  if (filters?.offset) {
+    query = query.range(filters.offset, filters.offset + (filters.limit || 10) - 1);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('[Supabase] Erro ao listar logs:', error);
+    throw error;
+  }
+
+  return data || [];
+}
+
+/**
+ * Obtém estatísticas de logs de webhooks
+ */
+export async function getWebhookLogStats(userId: string, webhookId?: string) {
+  const client = getSupabaseClient();
+  if (!client) {
+    return { total: 0, success: 0, errors: 0, successRate: 0 };
+  }
+
+  let query = (client as any)
+    .from('webhook_logs')
+    .select('response_status')
+    .eq('user_id', userId);
+
+  if (webhookId) {
+    query = query.eq('webhook_id', webhookId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error('[Supabase] Erro ao obter estatísticas:', error);
+    throw error;
+  }
+
+  const total = data?.length || 0;
+  const success = data?.filter((log: any) => 
+    log.response_status && log.response_status >= 200 && log.response_status < 300
+  ).length || 0;
+  const errors = total - success;
+
+  return {
+    total,
+    success,
+    errors,
+    successRate: total > 0 ? (success / total) * 100 : 0,
+  };
+}
+
+/**
  * Registrar log de webhook
  */
 export async function logWebhookAttempt(
