@@ -395,3 +395,25 @@
 - [x] Criar rotas tRPC para gerenciar fila
 - [ ] Testar pipeline assíncrono completo
 - [x] Documentar configuração e uso
+
+
+## Próximos Passos Recomendados
+
+### Bull Dashboard
+- [x] Instalar @bull-board/express e @bull-board/ui
+- [x] Criar rota /admin/queues com Bull Dashboard
+- [ ] Adicionar autenticação admin ao dashboard
+- [ ] Testar visualização de jobs em tempo real
+
+### Webhooks de Notificação
+- [x] Criar serviço de webhooks
+- [x] Implementar notificação por email
+- [x] Implementar notificação por webhook customizado
+- [ ] Adicionar rotas tRPC para gerenciar webhooks
+- [ ] Testar envio de notificações
+
+### Redis em Produção
+- [x] Criar arquivo .env.example com variáveis Redis
+- [x] Documentar configuração para AWS ElastiCache
+- [x] Documentar configuração para Heroku Redis
+- [ ] Testar com Redis real
