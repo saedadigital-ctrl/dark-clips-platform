@@ -503,3 +503,11 @@
 - [ ] Criar webhook para confirmar pagamentos
 - [ ] Implementar lógica de limitação por plano (Free vs Premium)
 - [ ] Adicionar página de upgrade de plano
+
+
+## Bug: Erro ao exibir clipes após processamento assíncrono
+
+- [x] Investigar erro "Cannot read properties of undefined (reading 'length')"
+- [x] Corrigir estrutura de retorno do worker
+- [x] Atualizar frontend para lidar com resultado correto
+- [x] Testar fluxo completo novamente

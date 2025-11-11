@@ -15,6 +15,7 @@ export default function Clips() {
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);
   const [generatedClips, setGeneratedClips] = useState<any[]>([]);
   const processVideoMutation = trpc.linkProcessing.processVideoFromLink.useMutation();
+  const utils = trpc.useUtils();
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Limpar polling quando componente desmontar
@@ -32,12 +33,8 @@ export default function Clips() {
     
     const checkStatus = async () => {
       try {
-        // Usar fetch direto para polling
-        const response = await fetch(`/api/trpc/linkProcessing.getJobStatus?input=${encodeURIComponent(JSON.stringify({ jobId }))}`, {
-          credentials: 'include',
-        });
-        const data = await response.json();
-        const status = data.result?.data;
+        // Usar utils do tRPC para polling
+        const status = await utils.client.linkProcessing.getJobStatus.query({ jobId });
         
         if (!status.found) {
           console.error('Job não encontrado:', jobId);
@@ -53,11 +50,15 @@ export default function Clips() {
           stopPolling();
           setLinkProcessing(false);
           
+          // Worker retorna { success, data, jobId, completedAt }
+          const resultData = status.result.data || status.result;
+          const clips = resultData.clipsGenerated || [];
+          
           toast.success(`Processamento concluído!`, {
-            description: `${status.result.clipsGenerated?.length || 0} clipes gerados`,
+            description: `${clips.length} clipes gerados`,
           });
           
-          setGeneratedClips(status.result.clipsGenerated || []);
+          setGeneratedClips(clips);
           setVideoLink("");
           setCurrentJobId(null);
           setProcessingProgress(0);
