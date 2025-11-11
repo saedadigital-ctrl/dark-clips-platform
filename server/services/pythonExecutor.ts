@@ -159,16 +159,25 @@ export async function processVideoWithFallback(
   numberOfClips: number = 5,
   fallbackFn: () => Promise<any>
 ): Promise<any> {
-  console.log('[Processor] Tentando processar vídeo com Python:', videoUrl);
+  console.log('[Processor] ========== TENTANDO PROCESSAR COM PYTHON ==========');
+  console.log('[Processor] URL:', videoUrl);
+  console.log('[Processor] Número de clipes:', numberOfClips);
 
   const result = await processVideoWithPython(videoUrl, numberOfClips);
 
+  console.log('[Processor] Resultado do Python:');
+  console.log('[Processor] - Success:', result.success);
+  console.log('[Processor] - Error:', result.error);
+  console.log('[Processor] - Data:', result.data ? 'Presente' : 'Ausente');
+
   if (result.success && result.data) {
-    console.log('[Processor] Sucesso! Usando dados reais do Python');
+    console.log('[Processor] ========== SUCESSO! USANDO DADOS REAIS ==========');
+    console.log('[Processor] Clipes gerados:', result.data.clipsGenerated?.length || 0);
     return result.data;
   }
 
-  console.warn('[Processor] Python falhou:', result.error);
+  console.warn('[Processor] ========== PYTHON FALHOU ==========');
+  console.warn('[Processor] Erro:', result.error);
   console.log('[Processor] Usando fallback com mock data');
 
   return fallbackFn();

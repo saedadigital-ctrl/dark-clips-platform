@@ -285,14 +285,52 @@ export default function Clips() {
 
                     {/* Ações */}
                     <div className="flex gap-2 pt-2">
-                      <Button size="sm" variant="default" className="flex-1">
+                      <Button 
+                        size="sm" 
+                        variant="default" 
+                        className="flex-1"
+                        onClick={() => {
+                          if (clip.url) {
+                            window.open(clip.url, '_blank');
+                          } else {
+                            toast.error('URL do clipe não disponível');
+                          }
+                        }}
+                      >
                         <Play className="w-3 h-3 mr-1" />
                         Preview
                       </Button>
-                      <Button size="sm" variant="outline">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => {
+                          if (clip.url) {
+                            const a = document.createElement('a');
+                            a.href = clip.url;
+                            a.download = `${clip.title || 'clip'}.mp4`;
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            toast.success('Download iniciado!');
+                          } else {
+                            toast.error('URL do clipe não disponível');
+                          }
+                        }}
+                      >
                         <Download className="w-3 h-3" />
                       </Button>
-                      <Button size="sm" variant="outline">
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => {
+                          if (clip.url) {
+                            navigator.clipboard.writeText(clip.url);
+                            toast.success('Link copiado!');
+                          } else {
+                            toast.error('URL do clipe não disponível');
+                          }
+                        }}
+                      >
                         <Share2 className="w-3 h-3" />
                       </Button>
                     </div>

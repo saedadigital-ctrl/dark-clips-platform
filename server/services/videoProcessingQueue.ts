@@ -1,7 +1,10 @@
-import { Queue, Worker, QueueEvents } from 'bullmq';
+import { Queue, Worker, QueueEvents, Job } from 'bullmq';
 import { Redis } from 'ioredis';
 import { processVideoWithFallback } from './pythonExecutor';
 import { processMockVideo } from './mockVideoProcessor';
+import { storagePut } from '../storage';
+import { readFile } from 'fs/promises';
+import { basename } from 'path';
 
 /**
  * Interface para job de processamento de vídeo
@@ -117,11 +120,14 @@ export async function initializeQueue(): Promise<void> {
 /**
  * Função worker para processar jobs
  */
-async function processVideoJob(job: any): Promise<any> {
+async function processVideoJob(job: Job): Promise<any> {
   try {
     const { videoUrl, numberOfClips, useMock = false } = job.data;
 
-    console.log(`[Worker] Processando job ${job.id}: ${videoUrl}`);
+    console.log(`[Worker] ========== INICIANDO JOB ${job.id} ==========`);
+    console.log(`[Worker] URL: ${videoUrl}`);
+    console.log(`[Worker] Número de clipes: ${numberOfClips}`);
+    console.log(`[Worker] Usar mock: ${useMock}`);
 
     // Atualizar progresso
     await job.updateProgress(10);
@@ -132,6 +138,42 @@ async function processVideoJob(job: any): Promise<any> {
       numberOfClips,
       () => processMockVideo(videoUrl, numberOfClips)
     );
+
+    await job.updateProgress(50);
+
+    // Upload dos clipes para S3
+    if (result.clipsGenerated && result.clipsGenerated.length > 0) {
+      console.log(`[Worker] Fazendo upload de ${result.clipsGenerated.length} clipes para S3...`);
+      
+      const uploadedClips = await Promise.all(
+        result.clipsGenerated.map(async (clip: any, index: number) => {
+          try {
+            // Ler arquivo MP4 local
+            const fileBuffer = await readFile(clip.file);
+            
+            // Gerar key único para S3
+            const fileName = basename(clip.file);
+            const s3Key = `clips/${job.id}/${fileName}`;
+            
+            // Upload para S3
+            const { url } = await storagePut(s3Key, fileBuffer, 'video/mp4');
+            
+            console.log(`[Worker] Clip ${index + 1} uploaded: ${url}`);
+            
+            return {
+              ...clip,
+              url, // URL pública do S3
+              s3Key,
+            };
+          } catch (error) {
+            console.error(`[Worker] Erro ao fazer upload do clip ${index + 1}:`, error);
+            return clip; // Retorna clip original sem URL se falhar
+          }
+        })
+      );
+      
+      result.clipsGenerated = uploadedClips;
+    }
 
     await job.updateProgress(100);
 

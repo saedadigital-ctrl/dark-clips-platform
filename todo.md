@@ -511,3 +511,11 @@
 - [x] Corrigir estrutura de retorno do worker
 - [x] Atualizar frontend para lidar com resultado correto
 - [x] Testar fluxo completo novamente
+
+
+## Upload Automático de Clipes para S3
+
+- [ ] Modificar worker para fazer upload dos MP4 gerados para S3
+- [ ] Atualizar estrutura de retorno com URLs públicas
+- [ ] Testar upload e download de clipes reais
+- [ ] Validar preview e download na interface

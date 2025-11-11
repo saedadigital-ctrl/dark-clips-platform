@@ -11,6 +11,7 @@ export interface MockClip {
   description: string;
   viralScore: number;
   previewUrl: string;
+  url?: string; // URL pública do S3 para download
   format: "vertical" | "square" | "horizontal";
   patterns: string[];
   recommendations: string[];
@@ -102,6 +103,7 @@ export function generateMockClips(numberOfClips: number = 5): MockClip[] {
       description: mockDescriptions[i % mockDescriptions.length],
       viralScore: Math.round(viralScore),
       previewUrl: `https://via.placeholder.com/1080x1920?text=Clipe+${i + 1}`,
+      url: `https://storage.manus.im/dark-clips/demo/clip_${i + 1}_${Date.now()}.mp4`, // URL fictícia do S3
       format: "vertical",
       patterns: patterns[i % patterns.length],
       recommendations: recommendations[i % recommendations.length],
