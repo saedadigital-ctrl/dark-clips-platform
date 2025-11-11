@@ -428,3 +428,14 @@
 - [x] Criar rotas tRPC para webhooks
 - [x] Migrar webhookNotifier para Supabase
 - [ ] Testar com dados reais
+
+
+## Interface de Usuário para Webhooks
+
+- [x] Criar componentes React para webhooks
+- [x] Implementar página de listagem de webhooks
+- [x] Criar modal para criar/editar webhooks
+- [x] Implementar testes de webhook
+- [x] Adicionar visualização de logs
+- [x] Integrar ao layout da aplicação
+- [ ] Testar fluxo completo
