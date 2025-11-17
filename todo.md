@@ -550,3 +550,24 @@
 - [ ] Atualizar estrutura de retorno com URLs públicas
 - [ ] Testar upload e download de clipes reais
 - [ ] Validar preview e download na interface
+
+
+## 🚀 Deploy Gratuito no Render
+
+- [ ] Criar arquivos de configuração para Render
+  - [ ] render.yaml com configurações de serviços
+  - [ ] Script de build otimizado
+  - [ ] Script de start para produção
+  - [ ] Configurar variáveis de ambiente necessárias
+  
+- [ ] Criar repositório no GitHub
+  - [ ] Inicializar git no projeto
+  - [ ] Criar repositório público dark-clips-platform
+  - [ ] Fazer push de todo o código
+  - [ ] Configurar .gitignore adequado
+
+- [ ] Documentação de deploy
+  - [ ] Guia passo a passo para conectar Render
+  - [ ] Lista de variáveis de ambiente obrigatórias
+  - [ ] Troubleshooting de problemas comuns
+  - [ ] Configuração de domínio customizado (opcional)
