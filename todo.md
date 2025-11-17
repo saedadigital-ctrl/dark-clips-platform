@@ -397,6 +397,37 @@
 - [x] Documentar configuração e uso
 
 
+## 🔒 Implementação de Segurança (EM PROGRESSO)
+
+### Fase 1: Correções Críticas de SSRF (3h) COMPLETA
+- [x] Corrigir SSRF em videoQueueRouter
+- [x] Corrigir SSRF em webhookRouter
+- [x] Testar URLs de localhost (devem ser rejeitadas)
+- [x] Testar URLs válidas (devem funcionar)
+
+### Fase 2: Proteções Essenciais (5h) COMPLETA
+- [x] Instalar helmet e express-rate-limit
+- [x] Configurar Helmet com headers de segurança
+- [x] Configurar Rate Limiting (geral, login, vídeos)
+- [x] Corrigir CSRF (sameSite: strict)
+- [ ] Testar headers com curl
+- [ ] Testar rate limiting
+
+### Fase 3: Melhorias de Validação (8h) EM PROGRESSO
+- [x] Criar sistema de logging seguro (logger.ts)
+- [x] Instalar winston
+- [ ] Sanitizar todos os logs (substituir console.log)
+- [ ] Melhorar validação de entrada
+- [ ] Proteger endpoints públicos
+- [ ] Adicionar verificação de ownership
+
+### Fase 4: Testes de Segurança (3h)
+- [ ] Executar testes de SSRF
+- [ ] Verificar headers de segurança
+- [ ] Testar rate limiting
+- [ ] Verificar vulnerabilidades com npm audit
+- [ ] Validação final
+
 ## Próximos Passos Recomendados
 
 ### Bull Dashboard

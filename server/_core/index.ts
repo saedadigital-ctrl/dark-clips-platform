@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import helmet from "helmet";
+import rateLimit from "express-rate-limit";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
@@ -37,15 +39,80 @@ async function startServer() {
   
   const app = express();
   const server = createServer(app);
+  
+  // ===== SECURITY: Helmet para headers de segurança =====
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'"], // Necessário para Vite
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "https:"],
+        connectSrc: ["'self'", "https://api.manus.im"],
+        frameSrc: ["'none'"],
+        objectSrc: ["'none'"],
+        mediaSrc: ["'self'"],
+        fontSrc: ["'self'", "https:"],
+      },
+    },
+    hsts: {
+      maxAge: 31536000, // 1 ano
+      includeSubDomains: true,
+      preload: true,
+    },
+    noSniff: true,
+    xssFilter: true,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    frameguard: { action: "deny" },
+  }));
+  
+  // ===== SECURITY: Rate Limiting =====
+  // Rate limiter geral (15 min, 100 req por IP)
+  const generalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutos
+    max: 100, // 100 requisições
+    message: "Muitas requisições, tente novamente mais tarde",
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => {
+      // Não limitar health checks
+      return req.path === "/health" || req.path === "/ping";
+    },
+  });
+  
+  // Rate limiter para login (15 min, 5 tentativas)
+  const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: "Muitas tentativas de login, tente novamente em 15 minutos",
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => req.ip || "unknown",
+  });
+  
+  // Rate limiter para processamento de vídeos (1 hora, 10 vídeos por usuário)
+  const videoProcessingLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hora
+    max: 10,
+    message: "Limite de processamento de vídeos atingido. Tente novamente em 1 hora",
+    keyGenerator: (req) => {
+      // Usar ID do usuário se autenticado, senão IP
+      return (req as any).user?.id ? String((req as any).user.id) : req.ip || "unknown";
+    },
+  });
+  
+  // Aplicar rate limiting geral
+  app.use("/api/", generalLimiter);
+  
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   
-  // OAuth callback under /api/oauth/callback
+  // OAuth callback under /api/oauth/callback (com rate limiting de login)
   registerOAuthRoutes(app);
+  app.post("/api/oauth/callback", loginLimiter);
   
-  // REST endpoint para processamento de videos - COM PYTHON REAL
-  app.post('/api/test/process-video', async (req, res) => {
+  // REST endpoint para processamento de videos - COM PYTHON REAL (com rate limiting)
+  app.post('/api/test/process-video', videoProcessingLimiter, async (req, res) => {
     try {
       const { url, numberOfClips = 5, useMock = false } = req.body;
       

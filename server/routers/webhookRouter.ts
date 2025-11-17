@@ -9,6 +9,50 @@ import {
 } from '../services/supabaseClient';
 
 /**
+ * Valida se um domínio é público (SSRF prevention para webhooks)
+ */
+const isPublicDomain = (hostname: string): boolean => {
+  const privateIPPatterns = [
+    /^127\./, // localhost
+    /^192\.168\./, // private
+    /^10\./, // private
+    /^172\.(1[6-9]|2[0-9]|3[01])\./, // private
+    /^169\.254\./, // link-local
+    /^::1/, // IPv6 localhost
+    /^fc00:|^fd00:/, // IPv6 private
+  ];
+
+  if (privateIPPatterns.some((pattern) => pattern.test(hostname))) {
+    return false;
+  }
+
+  // Rejeitar localhost
+  if (hostname === 'localhost' || hostname === '::1') {
+    return false;
+  }
+
+  return true;
+};
+
+/**
+ * Schema de validação para URL de webhook com proteção SSRF
+ */
+const webhookUrlSchema = z
+  .string()
+  .url('URL inválida')
+  .refine(
+    (url) => {
+      try {
+        const { hostname } = new URL(url);
+        return isPublicDomain(hostname);
+      } catch {
+        return false;
+      }
+    },
+    { message: 'URL deve ser acessível publicamente' }
+  );
+
+/**
  * Router tRPC para gerenciar webhooks
  */
 export const webhookRouter = router({
@@ -18,7 +62,7 @@ export const webhookRouter = router({
   create: protectedProcedure
     .input(
       z.object({
-        url: z.string().url('URL inválida'),
+        url: webhookUrlSchema,
         events: z.array(z.enum(['job.completed', 'job.failed'])).default(['job.completed']),
       })
     )
@@ -79,7 +123,7 @@ export const webhookRouter = router({
     .input(
       z.object({
         id: z.string().uuid('ID inválido'),
-        url: z.string().url('URL inválida').optional(),
+        url: webhookUrlSchema.optional(),
         events: z.array(z.enum(['job.completed', 'job.failed'])).optional(),
         active: z.boolean().optional(),
       })

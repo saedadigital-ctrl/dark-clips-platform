@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { publicProcedure, protectedProcedure, router } from '../_core/trpc';
+import { TRPCError } from '@trpc/server';
 import {
   enqueueVideoProcessing,
   getJobStatus,
@@ -8,6 +9,71 @@ import {
   removeJob,
   isRedisAvailable,
 } from '../services/videoProcessingQueue';
+
+/**
+ * Valida se um IP é privado (SSRF prevention)
+ */
+const isPrivateIP = (hostname: string): boolean => {
+  const privateIPPatterns = [
+    /^127\./, // 127.0.0.0/8 (localhost)
+    /^192\.168\./, // 192.168.0.0/16
+    /^10\./, // 10.0.0.0/8
+    /^172\.(1[6-9]|2[0-9]|3[01])\./, // 172.16.0.0/12
+    /^169\.254\./, // 169.254.0.0/16 (link-local)
+    /^::1/, // IPv6 localhost
+    /^fc00:|^fd00:/, // IPv6 private
+  ];
+
+  return privateIPPatterns.some((pattern) => pattern.test(hostname));
+};
+
+/**
+ * Valida se uma plataforma de vídeo é permitida
+ */
+const isAllowedVideoProvider = (hostname: string): boolean => {
+  const allowedDomains = [
+    'youtube.com',
+    'youtu.be',
+    'vimeo.com',
+    'instagram.com',
+    'tiktok.com',
+    'rumble.com',
+    'dailymotion.com',
+  ];
+
+  return allowedDomains.some((domain) => hostname.includes(domain));
+};
+
+/**
+ * Schema de validação para URL de vídeo com proteção SSRF
+ */
+const videoUrlSchema = z
+  .string()
+  .url('URL inválida')
+  .refine(
+    (url) => {
+      try {
+        const { hostname } = new URL(url);
+
+        // Rejeitar IPs privados
+        if (isPrivateIP(hostname)) {
+          return false;
+        }
+
+        // Apenas permitir plataformas de vídeo conhecidas
+        if (!isAllowedVideoProvider(hostname)) {
+          return false;
+        }
+
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    {
+      message: 'URL deve ser de YouTube, Vimeo, Instagram, TikTok, Rumble ou Dailymotion',
+    }
+  );
 
 /**
  * Router para gerenciar fila de processamento de vídeos
@@ -20,7 +86,7 @@ export const videoQueueRouter = router({
   enqueue: protectedProcedure
     .input(
       z.object({
-        videoUrl: z.string().url('URL inválida'),
+        videoUrl: videoUrlSchema,
         numberOfClips: z.number().int().min(1).max(20).default(5),
       })
     )

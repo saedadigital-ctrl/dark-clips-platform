@@ -42,7 +42,7 @@ export function getSessionCookieOptions(
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
+    sameSite: "strict", // ===== SECURITY: Proteger contra CSRF =====
     secure: isSecureRequest(req),
   };
 }
